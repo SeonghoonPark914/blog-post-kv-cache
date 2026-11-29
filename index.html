@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><meta content="An intuitive explanation of how KV Cache trades computation for memory, with an interactive memory explorer and a Colab PyTorch benchmark." name="description"/><title>The KV Cache Paradox: Trading Memory for Speed</title><style>
+:root{color-scheme:light;--bg:#f6f7fb;--ink:#12253c;--muted:#57677a;--accent:#007e7b;--line:#dde4ec;--card:#fff;--chip:#e5f4f1}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;line-height:1.75;font-size:16px}
+a{color:#006f80}a:hover{text-decoration-thickness:2px}nav{background:#fff;border-bottom:1px solid var(--line);padding:14px max(24px,calc((100vw - 1100px)/2));display:flex;justify-content:space-between;align-items:center;gap:15px;font-size:14px}.brand{font-weight:800;letter-spacing:.02em;color:#143755;text-decoration:none}.nav-links{display:flex;gap:20px}.nav-links a{text-decoration:none;color:var(--muted)}
+hero{display:block;background:linear-gradient(118deg,#10243c,#123f4c);color:#fff;padding:65px 24px 64px}.hero-inner{max-width:920px;margin:auto}.eyebrow{font-size:12px;letter-spacing:.17em;font-weight:800;color:#88dfc9;text-transform:uppercase;margin:0 0 12px}hero h1{font-size:clamp(36px,6vw,61px);font-weight:800;line-height:1.12;letter-spacing:-.047em;margin:0 0 17px;max-width:920px}hero .subtitle{font-size:19px;color:#d1e5ed;max-width:720px;line-height:1.5;margin:0 0 24px}.hero-meta{display:flex;gap:12px;flex-wrap:wrap}.pill{font-size:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:30px;padding:5px 12px;color:#ecf8f9}
+article{max-width:860px;margin:0 auto;padding:38px 24px 85px}article>p:first-child{font-size:18px}article h1,article>p:first-of-type{display:none}article h2{font-size:27px;line-height:1.3;letter-spacing:-.025em;margin:51px 0 16px;scroll-margin-top:30px}article h3{font-size:21px;margin:20px 0 8px}article p{margin:0 0 18px}article strong{font-weight:760}article table{width:100%;border-collapse:collapse;margin:20px 0 24px;background:#fff;border:1px solid var(--line);font-size:15px}article th,article td{padding:13px 15px;border-bottom:1px solid var(--line);text-align:left}article th{background:#eaf1f5}article img{max-width:100%;width:100%;border-radius:15px;box-shadow:0 12px 45px rgba(11,32,52,.15)}article img+p{font-size:13px;color:var(--muted);margin:6px 0 20px}article ol{padding-left:22px;font-size:14px;color:var(--muted)}article li{margin:8px 0}.math{overflow-x:auto}.math-display{text-align:center;margin:26px 0;overflow-x:auto}blockquote{border-left:3px solid var(--accent);margin:22px 0;padding:4px 18px;background:#edf9f7}
+.interactive-block{margin:38px -13px 28px;padding:27px;border:1px solid #b8d9d3;border-radius:20px;background:#fff;box-shadow:0 12px 30px rgba(18,52,54,.08)}.lab-header{display:flex;align-items:center;gap:9px;letter-spacing:.12em;font-size:12px;font-weight:800;color:#007e7b}.lab-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#00a78f}.lab-tag{margin-left:auto;letter-spacing:0;text-transform:none;color:#7d8996;font-weight:500}.interactive-block h3{font-size:25px;margin:13px 0 5px}.lab-lede{font-size:14px;color:var(--muted)}.lab-cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:22px}.controls{display:grid;align-content:start;gap:8px}.controls label{font-size:13px;font-weight:700;color:#283c53;margin-top:5px}.controls output{float:right;font-weight:600;color:#007e7b}.controls input{width:100%;accent-color:#008c80}.controls select{padding:10px;border:1px solid #d5e1e9;border-radius:9px;font:inherit;font-size:14px;background:#fbfdff;color:#142d44}.lab-results{background:#f0f8f7;border-radius:15px;padding:23px}.meta-label{font-size:12px;letter-spacing:.05em;font-weight:700;color:#526c74;margin:0}.memory-result{display:flex;align-items:baseline;gap:8px;margin:-7px 0 8px}.memory-result strong{font-size:45px;letter-spacing:-.04em;color:#006e71}.memory-result span{font-size:14px;color:#57737b}.meter-row{display:flex;justify-content:space-between;gap:7px;font-size:11px;color:#536975;font-weight:650;margin:13px 0 3px}.meter{height:9px;border-radius:20px;background:#dde9ee;overflow:hidden}.bar{height:100%;border-radius:20px}.baseline{background:#9fb6c9}.selected{background:#0aa891}.saving{margin-top:18px;font-size:14px;color:#00756d;font-weight:700}.headmap{background:#fbfcfe;border:1px solid #e3eaf1;border-radius:12px;margin-top:23px;padding:17px}.headmap-label{font-size:12px;color:#637386;font-weight:800;letter-spacing:.07em}.head-connections{display:flex;gap:10px;flex-wrap:wrap;margin-top:13px}.head-connection{font-size:13px;display:flex;align-items:center;gap:5px}.head-connection .q{border:1px solid #95b6d4;background:#e5f0fc;padding:4px 8px;border-radius:7px}.head-connection .kv{background:#d7f4eb;color:#006b5c;padding:4px 8px;border-radius:7px;font-weight:700}.lab-caveat{font-size:12px;color:#657588;line-height:1.5;margin:17px 0 0}.lab-actions{margin-top:20px;display:flex;flex-wrap:wrap;gap:10px}.action{display:inline-flex;justify-content:center;align-items:center;min-height:42px;padding:8px 16px;border-radius:9px;font-size:13px;font-weight:750;text-decoration:none}.primary{background:#007e7b;color:#fff}.secondary{background:#e9f1f5;color:#20526a}
+footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1px solid var(--line)}@media(max-width:720px){.nav-links{gap:10px}.lab-cols{grid-template-columns:1fr}.interactive-block{margin-inline:0;padding:20px}.lab-tag{display:none}article{padding:32px 18px 60px}}
+</style><script>window.MathJax={tex:{inlineMath:[['\(','\)']],displayMath:[['\[','\]']]},svg:{fontCache:'global'}};</script><script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script><link href="kv_animation.css" rel="stylesheet"/><style>.blog-intro{font-size:17px;line-height:1.8;max-width:850px}</style></head><body><nav><a class="brand" href="#top">KV CACHE PARADOX</a><div class="nav-links"><a href="#section-1">The idea</a><a href="#playground">Interactive lab</a><a href="#references">References</a></div></nav><hero id="top"><div class="hero-inner"><p class="eyebrow">Principles of Deep Learning · An interactive explainer</p><h1>The KV Cache Paradox:<br/>Trading Memory for Speed</h1><p class="subtitle">How LLMs avoid redundant computation—and why memory becomes the next bottleneck.</p><div class="hero-meta"><span class="pill">Transformer decoding</span><span class="pill">KV Cache</span><span class="pill">GQA + INT8</span><span class="pill">PyTorch Colab Lab</span></div></div></hero><article><h1>The KV Cache Paradox: Trading Memory for Speed</h1>
+<p><em>How LLMs avoid redundant computation—and why memory becomes the next bottleneck.</em></p>
+<p class="blog-intro">In 2017, <em>Attention Is All You Need</em> introduced the Transformer, opening a new era of artificial intelligence. Since then, researchers have relentlessly pursued better performance by scaling up models, transforming AI from a research breakthrough into an everyday utility. However, this progress has come at a growing hardware cost: larger models demand more computation, memory, and bandwidth. As Kwon et al. (2023) warned, <strong>“memory will become an increasingly significant bottleneck.”</strong> This raises a question that I find increasingly important: rather than only making AI models more capable, how can we make them more efficient and accessible? Among the optimization techniques discussed in our <em>Principles of Deep Learning</em> course, <strong>KV Cache</strong> caught my attention because of its intriguing trade-off: it accelerates inference by storing intermediate results, effectively trading memory for computation. But what happens when memory itself becomes the bottleneck?</p>
+<h2 id="section-1">1. Why does the past get recomputed?</h2>
+<p>In a decoder-only Transformer, each token produces a <strong>query (Q)</strong>, <strong>key (K)</strong>, and <strong>value (V)</strong>. A query compares itself with keys, then mixes the corresponding values. For the newest token at position <span class="math">\(t\)</span>:</p>
+<div class="math">$$
+y_t = \operatorname{softmax}\!\left(\frac{q_t K_{\le t}^{\top}}{\sqrt{d_k}}\right)V_{\le t}.
+$$</div>
+<p>The crucial detail is <strong>causal attention</strong>: an earlier token cannot attend to tokens that have not appeared yet. Consequently, when a new token arrives, the earlier tokens' K and V vectors do not change. Without a cache, a naïve decoding implementation nevertheless reruns the entire growing prefix through the network.</p>
+<p>Imagine processing <em>“The cat sat”</em>, then <em>“The cat sat on”</em>, then <em>“The cat sat on the.”</em> Most of those computations overlap. Can we keep the reusable part?</p>
+<h2 id="section-2">2. Cache the keys and values, not the whole past</h2>
+<p><strong>KV Cache</strong> stores the K and V vectors of previous tokens <strong>at every Transformer layer</strong>. First, the model processes the prompt in a <strong>prefill</strong> pass. During subsequent <strong>decode</strong> steps, only the newly arriving token needs fresh Transformer computation; its query still attends to <strong>all</strong> previous keys and mixes their values.</p>
+<p>The cache does <strong>not</strong> store the full attention matrix, and it does <strong>not</strong> eliminate attention over earlier tokens. It eliminates redundant processing of those earlier tokens.</p>
+<p>Figure 1 follows the prefix through a GPU schematic. The left chip recomputes it; the right processes only its newest token, writing K/V to HBM and reading past K/V for attention. The lifetime strip tracks each token's later reads.</p>
+<section aria-labelledby="kvc-title" class="kvc-wide" id="kvc-circuit">
+<div class="kvc-shell">
+<header class="kvc-topline">
+<div>
+<span class="kvc-eyebrow">FIGURE 1 · INTERACTIVE GPU DATAFLOW</span>
+<h3 id="kvc-title">The same four tokens, two very different paths.</h3>
+<p>Follow <strong>“The cat sat on”</strong> through the compute chip and HBM memory. Each frame represents <strong>one illustrative token-forward unit</strong>, not three seconds of actual GPU execution.</p>
+</div>
+<div class="kvc-actions">
+<button aria-pressed="false" class="kvc-button" id="kvc-toggle" type="button">Pause</button>
+<button class="kvc-button secondary" id="kvc-restart" type="button">↺ Replay</button>
+</div>
+</header>
+<div class="kvc-timeline-head">
+<div><strong id="kvc-stage">Processing “The”</strong><span id="kvc-stage-detail"> · pass 1 / 1</span></div>
+<div id="kvc-frame">Frame 1 of 10 · 3 s / frame</div>
+<div aria-hidden="true" class="kvc-progress" id="kvc-progress"></div>
+</div>
+<div class="kvc-compare">
+<section aria-label="No KV cache dataflow" class="kvc-panel no-cache">
+<div class="kvc-panel-heading"><span class="kvc-mini-number">A</span><strong>Without KV Cache</strong><span class="kvc-state" id="kvc-no-state">RECOMPUTING</span></div>
+<svg aria-label="GPU compute chip with full input prefix, on-chip execution blocks and external HBM memory without a persistent KV cache" class="kvc-board" id="kvc-board-no" role="img" viewbox="0 0 680 522"></svg>
+<div class="kvc-metrics">
+<div><span>Work this frame</span><strong id="kvc-no-frame-cost">+1 unit</strong></div>
+<div><span>Total work</span><strong id="kvc-no-total">1 unit</strong></div>
+<div><span>Persistent KV slots</span><strong id="kvc-no-slots">0</strong></div>
+</div>
+</section>
+<section aria-label="KV cache dataflow" class="kvc-panel with-cache">
+<div class="kvc-panel-heading"><span class="kvc-mini-number">B</span><strong>With KV Cache</strong><span class="kvc-state" id="kvc-yes-state">CACHE WRITE</span></div>
+<svg aria-label="Only current token passes GPU compute chip; new keys and values are appended to each transformer layer's persistent cache in GPU HBM, and the new query attends to cached keys and values" class="kvc-board" id="kvc-board-yes" role="img" viewbox="0 0 680 522"></svg>
+<div class="kvc-metrics">
+<div><span>Work this frame</span><strong id="kvc-yes-frame-cost">+1 unit</strong></div>
+<div><span>Total work</span><strong id="kvc-yes-total">1 unit</strong></div>
+<div><span>Persistent KV slots</span><strong id="kvc-yes-slots">1 / layer</strong></div>
+</div>
+</section>
+</div>
+<div aria-label="Arrow legend" class="kvc-legend">
+<span><i class="kvc-key input"></i> Token / activation path</span>
+<span><i class="kvc-key read"></i> HBM read: weights &amp; cached K/V</span>
+<span><i class="kvc-key write"></i> HBM write: new K/V</span>
+<span><i class="kvc-key quiet"></i> Idle while the other path finishes</span>
+</div>
+<div class="kvc-life">
+<div class="kvc-life-title"><strong>Track one token through memory</strong><span>Each completed token leaves a K/V pair in <em>every</em> layer.</span></div>
+<div aria-label="Lifetime of four tokens across processing steps" class="kvc-life-grid" id="kvc-life-grid"></div>
+<p class="kvc-life-note" id="kvc-life-note">The first token gets stored after processing and its K/V can be read during each later step.</p>
+</div>
+<p class="kvc-note"><strong>How to read this hardware sketch:</strong> the GPU compute chip and GPU HBM are shown as distinct components on the same board. Each K/V tile stands for vectors for one token in one layer (all heads are simplified). Both strategies still calculate causal attention; KV caching avoids recomputing <em>old representations</em>, not reading old keys and values. Real GPUs process many token positions in parallel, so the 3-second animation represents <em>accounting units</em>, not hardware timing. “The cat sat on” is the processed prefix; the output is a prediction for the <em>next</em> token.</p>
+</div>
+</section>
+<p>For a simplified Transformer of width <span class="math">\(D\)</span> and current length <span class="math">\(N\)</span>, the lecture gives the following per-step costs:</p>
+<table>
+<thead>
+<tr>
+<th>Decode strategy</th>
+<th>Approximate computation per new token</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rerun the full prefix</td>
+<td><span class="math">\(O(ND^2 + N^2D)\)</span></td>
+</tr>
+<tr>
+<td>Reuse a KV cache</td>
+<td><span class="math">\(O(D^2 + ND)\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>That is a substantial reduction in arithmetic. But is <em>less computation</em> always the same as <em>less time</em>? Not necessarily: kernel launches, memory traffic, and software overhead still matter.</p>
+<h2 id="section-3">3. The paradox: memory becomes the bill</h2>
+<p>Saving a previous result requires keeping it somewhere. For a KV cache, its persistent storage is approximately</p>
+<div class="math">$$
+M_{KV}=2\,B\,L\,N\,H_{KV}\,d_h\,s \quad \text{bytes},
+$$</div>
+<p>where <span class="math">\(B\)</span> is batch size, <span class="math">\(L\)</span> the number of layers, <span class="math">\(N\)</span> the stored sequence length, <span class="math">\(H_{KV}\)</span> the number of KV heads, <span class="math">\(d_h\)</span> the dimension of each head, and <span class="math">\(s\)</span> the bytes per element. The factor <strong>2</strong> counts both <strong>K</strong> and <strong>V</strong>.</p>
+<p>This equation exposes the trade-off: cache memory grows <strong>linearly with context length and concurrent requests</strong>. Every decoding step also reads stored K/V data. At sufficiently large scale, memory capacity or bandwidth may limit throughput even after redundant computation has been removed.</p>
+<p>The paradox is not a contradiction. <strong>We have exchanged one bottleneck for another.</strong> Here is a question worth asking: if a token saves work now but occupies a cache slot during every later decoding step, what is the cost of remembering it?</p>
+<section aria-labelledby="kvs-rent-title" class="kvs-wide" id="kvs-rent">
+<div class="kvs-shell">
+<span class="kvs-eyebrow">Figure 2 · Original thought experiment</span>
+<h3 class="kvs-heading" id="kvs-rent-title">The Cost of One More Token: Compute Saved, Memory Rented</h3>
+<p class="kvs-subtitle">Every cached token avoids redundant processing later—but remains in GPU memory while the sequence grows. Increase the sequence length to see both sides of this bargain.</p>
+<div class="kvs-rent-slider">
+<label for="kvs-n-slider">Processed prefix length</label>
+<input id="kvs-n-slider" max="16" min="1" step="1" type="range" value="4"/>
+<output for="kvs-n-slider" id="kvs-n-output">4</output>
+</div>
+<div class="kvs-insight-grid">
+<div class="kvs-insight-card">
+<h4>One more token · model-work proxy</h4>
+<div class="kvs-bars">
+<div class="kvs-bar-row"><span>No cache</span><div class="kvs-bar-track"><div class="kvs-bar-fill" id="kvs-no-marginal-bar" style="width:25%"></div></div><strong id="kvs-no-marginal">4</strong></div>
+<div class="kvs-bar-row"><span>KV cache</span><div class="kvs-bar-track"><div class="kvs-bar-fill teal" id="kvs-yes-marginal-bar" style="width:6.25%"></div></div><strong>1</strong></div>
+</div>
+<div class="kvs-statsline"><span>Past work avoided<br/>(across all steps)</span><b id="kvs-saved-units">6 units</b></div>
+<p>Count one forward processing of a token position as one abstract unit. Cached decoding still performs attention over the growing K/V memory.</p>
+</div>
+<div class="kvs-insight-card">
+<h4>Memory rent · retained KV slots over time</h4>
+<div aria-label="KV occupancy for each processed step" class="kvs-residency" id="kvs-residency"></div>
+<div class="kvs-statsline"><span>Resident now<br/>KV slots / layer</span><b id="kvs-now-slots">4</b></div>
+<div class="kvs-statsline"><span>Total residency<br/>slot-steps / layer</span><b id="kvs-rent-total">10</b></div>
+<p>One token's K/V remains resident for later steps. <em>Slot-steps</em> sum occupancy across time; they are not bytes transferred or real GPU cost.</p>
+</div>
+</div>
+<p class="kvs-foot"><strong>The surprising connection:</strong> In this toy accounting, the number of saved token-forwards is <em>n(n − 1)/2</em>, while total cache residency is <em>n(n + 1)/2</em> slot-steps per layer. Both accumulate over time, but represent different resources and must not be added or compared as physical units. <strong>KV Cache changes what remains expensive; it does not make attention free.</strong></p>
+</div>
+</section>
+<h2 id="section-4">4. Can we remember less?</h2>
+<p>The lecture's <strong>MHA → GQA → MQA</strong> progression offers one answer. Standard <strong>multi-head attention (MHA)</strong> gives each query head its own K/V head. <strong>Grouped-query attention (GQA)</strong> lets multiple query heads share a K/V head; <strong>multi-query attention (MQA)</strong> uses just one shared K/V head. With four query heads, moving from four KV heads to one quarters the KV head storage, assuming the other dimensions are fixed. This is an <strong>architectural change</strong>, not a free switch on an unchanged model. <a href="https://aclanthology.org/2023.emnlp-main.298/">Ainslie et al. (2023)</a> study this trade-off.</p>
+<p>A second answer, extending beyond the lecture, is <strong>KV Cache Quantization</strong>. Instead of storing each K/V value in floating point, we can store a lower-precision approximation. Our playground implements <strong>INT8 K/V tensors plus per-token, per-head scales</strong>. Fewer bytes are stored, but quantization introduces numerical error and dequantization overhead. More sophisticated methods, such as <a href="https://proceedings.mlr.press/v235/liu24bz.html">KIVI</a>, make different choices for keys and values; our simple INT8 experiment is <strong>not</strong> a reproduction of KIVI.</p>
+<p>These approaches solve different parts of the same memory equation: <strong>GQA reduces the number of KV heads; quantization reduces bytes per stored value.</strong></p>
+<p><img alt="Colab storyboard: MHA and GQA head layout, the prompt, decoding, and cache storage" src="KV_Cache_Blog_Style_Preview.png"/></p>
+<p><em>Figure 3. The full Colab storyboard visualizes MHA/GQA and INT8 cache configurations. It is a structural illustration, not measured speedup.</em></p>
+<h2 id="section-5">5. Test the trade-off yourself</h2>
+<p>Our <strong>PyTorch toy causal Transformer</strong> lets you change prompt length, model width, layers, KV heads, and precision. The storyboard updates immediately; <strong>Run benchmark</strong> measures real forward passes in Colab.</p>
+<section aria-labelledby="play-title" class="interactive-block" id="playground">
+<div class="lab-header"><span class="lab-dot"></span><span>LIVE THEORY EXPLORER</span><span class="lab-tag">from the notebook's KV-size formula</span></div>
+<h3 id="play-title">How large is the cache?</h3>
+<p class="lab-lede">This in-page control estimates <strong>persistent KV storage only</strong>. For actual timed PyTorch generation, use the Colab notebook below.</p>
+<div class="lab-cols">
+<div class="controls">
+<label for="context-slider">Sequence length <output id="context-value">256 tokens</output></label>
+<input id="context-slider" max="2048" min="32" step="32" type="range" value="256"/>
+<label for="layers-select">Transformer layers</label>
+<select id="layers-select"><option value="2">2 (toy model)</option><option value="12">12</option><option value="32">32</option></select>
+<label for="kv-select">KV heads (4 query heads)</label>
+<select id="kv-select"><option value="4">4 — MHA</option><option selected="" value="2">2 — GQA</option><option value="1">1 — MQA</option></select>
+<label for="precision-select">Cache precision</label>
+<select id="precision-select"><option value="16">FP16</option><option value="8">INT8 + FP32 scales</option></select>
+</div>
+<div aria-live="polite" class="lab-results">
+<p class="meta-label">Estimated persistent K/V data</p>
+<div class="memory-result"><strong id="cache-kib">—</strong><span>KiB</span></div>
+<div class="meter-row"><span>Baseline · MHA FP16</span><span id="baseline-kib">—</span></div>
+<div class="meter"><div class="bar baseline" style="width:100%"></div></div>
+<div class="meter-row"><span>Selected configuration</span><span id="selected-kib">—</span></div>
+<div class="meter"><div class="bar selected" id="selected-bar" style="width:0%"></div></div>
+<div class="saving"><span id="saving-label">—</span> less storage vs baseline</div>
+</div>
+</div>
+<div class="headmap"><span class="headmap-label">Head sharing</span><div class="head-connections" id="head-connections"></div></div>
+<p class="lab-caveat">Assumptions: batch = 1, model width = 128, query heads = 4, head size = 32. INT8 includes two FP32 scale values per token, KV head and layer. These are analytical estimates, not benchmark measurements or total GPU usage.</p>
+<div class="lab-actions">
+<a class="action primary" download="" href="KV_Cache_Paradox_Blog_Style.ipynb">Download full Colab notebook</a>
+<a class="action secondary" href="https://colab.research.google.com/" rel="noopener noreferrer" target="_blank">Open Google Colab</a>
+</div>
+<p class="lab-caveat">In Colab, upload the downloaded notebook, choose <strong>Runtime → Run all</strong>, and use <strong>View config</strong> / <strong>Run benchmark</strong> to explore the model and measure real latency.</p>
+</section>
+<p>Try three comparisons: MHA without versus with caching (logits and latency); four versus one KV heads (storage); and GQA FP versus INT8 cache (bytes, error, latency).</p>
+<p>Our weights are <strong>randomly initialized</strong> and continuations are held fixed. These are mechanism tests, not text-quality benchmarks. GQA changes the model architecture, so timing bars cannot establish quality. Python overhead may even outweigh savings on a tiny model.</p>
+<h2 id="section-6">6. What did we actually buy?</h2>
+<p>KV caching is a compelling engineering bargain: <strong>spend memory once to avoid repeating computation</strong>. But as prompts, batches, and model sizes grow, that saved work leaves behind a larger cache to store and read. GQA and quantization reduce this new cost in different ways, each with its own compromises.</p>
+<p>The lesson is broader than Transformers: <strong>efficient inference is not about making costs disappear. It is about choosing which cost to pay.</strong></p>
+<h2 id="references">References</h2>
+<ol>
+<li>Namhoon Lee. <em>Principles of Deep Learning: Transformers</em>, POSTECH, Fall 2026, slides 8, 15, 35, 38–40, and 50.</li>
+<li>Joshua Ainslie et al. (2023). <a href="https://aclanthology.org/2023.emnlp-main.298/">GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints</a>. EMNLP.</li>
+<li>Noam Shazeer (2019). <a href="https://arxiv.org/abs/1911.02150">Fast Transformer Decoding: One Write-Head is All You Need</a>.</li>
+<li>Zirui Liu et al. (2024). <a href="https://proceedings.mlr.press/v235/liu24bz.html">KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache</a>. ICML.</li>
+<li id="ref-pagedattention">Woosuk Kwon et al. (2023). <a href="https://doi.org/10.1145/3600006.3613165">Efficient Memory Management for Large Language Model Serving with PagedAttention</a>. SOSP 2023, Section 3 (quoted in the introduction).</li></ol>
+</article><footer>Made as an educational visualization and reproducible PyTorch experiment. No benchmark results are fabricated.</footer><script>
+const seq=document.getElementById('context-slider');
+const ly=document.getElementById('layers-select');
+const kh=document.getElementById('kv-select');
+const bits=document.getElementById('precision-select');
+function fmtKiB(x){return x >= 1024 ? (x/1024).toFixed(2) + ' MiB' : x.toFixed(1)+' KiB';}
+function refresh(){
+ const T=Number(seq.value),L=Number(ly.value),H=Number(kh.value),b=Number(bits.value),D=128,Hq=4,dh=D/Hq,B=1;
+ document.getElementById('context-value').textContent=T+' tokens';
+ // FP16 baseline: both K and V, per layer.
+ const base=2*B*L*T*Hq*dh*2;
+ // INT8 in the notebook saves one fp32 scale per token, head, and each of K and V.
+ const selected=2*B*L*T*H*dh*(b/8)+(b===8?2*B*L*T*H*4:0);
+ const k=selected/1024,ratio=selected/base;
+ document.getElementById('cache-kib').textContent=k.toFixed(1);
+ document.getElementById('baseline-kib').textContent=fmtKiB(base/1024);
+ document.getElementById('selected-kib').textContent=fmtKiB(k);
+ document.getElementById('selected-bar').style.width=(100*ratio).toFixed(2)+'%';
+ document.getElementById('saving-label').textContent=((1-ratio)*100).toFixed(1)+'%';
+ let markup='';
+ for(let i=0;i<Hq;i++){
+   let dest=Math.floor(i/(Hq/H))+1;
+   markup+=`<span class="head-connection"><span class="q">Q${i+1}</span><span aria-hidden="true">→</span><span class="kv">KV${dest}</span></span>`;
+ }
+ document.getElementById('head-connections').innerHTML=markup;
+}
+[seq,ly,kh,bits].forEach(x=>x.addEventListener('input',refresh));refresh();
+</script><script src="kv_animation.js"></script></body></html>
