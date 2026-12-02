@@ -5,12 +5,12 @@
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;line-height:1.75;font-size:16px}
 a{color:#006f80}a:hover{text-decoration-thickness:2px}nav{background:#fff;border-bottom:1px solid var(--line);padding:14px max(24px,calc((100vw - 1100px)/2));display:flex;justify-content:space-between;align-items:center;gap:15px;font-size:14px}.brand{font-weight:800;letter-spacing:.02em;color:#143755;text-decoration:none}.nav-links{display:flex;gap:20px}.nav-links a{text-decoration:none;color:var(--muted)}
 hero{display:block;background:linear-gradient(118deg,#10243c,#123f4c);color:#fff;padding:65px 24px 64px}.hero-inner{max-width:920px;margin:auto}.eyebrow{font-size:12px;letter-spacing:.17em;font-weight:800;color:#88dfc9;text-transform:uppercase;margin:0 0 12px}hero h1{font-size:clamp(36px,6vw,61px);font-weight:800;line-height:1.12;letter-spacing:-.047em;margin:0 0 17px;max-width:920px}hero .subtitle{font-size:19px;color:#d1e5ed;max-width:720px;line-height:1.5;margin:0 0 24px}.hero-meta{display:flex;gap:12px;flex-wrap:wrap}.pill{font-size:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:30px;padding:5px 12px;color:#ecf8f9}
-article{max-width:860px;margin:0 auto;padding:38px 24px 85px}article>p:first-child{font-size:18px}article h1,article>p:first-of-type{display:none}article h2{font-size:27px;line-height:1.3;letter-spacing:-.025em;margin:51px 0 16px;scroll-margin-top:30px}article h3{font-size:21px;margin:20px 0 8px}article p{margin:0 0 18px}article strong{font-weight:760}article table{width:100%;border-collapse:collapse;margin:20px 0 24px;background:#fff;border:1px solid var(--line);font-size:15px}article th,article td{padding:13px 15px;border-bottom:1px solid var(--line);text-align:left}article th{background:#eaf1f5}article img{max-width:100%;width:100%;border-radius:15px;box-shadow:0 12px 45px rgba(11,32,52,.15)}article img+p{font-size:13px;color:var(--muted);margin:6px 0 20px}article ol{padding-left:22px;font-size:14px;color:var(--muted)}article li{margin:8px 0}.math{overflow-x:auto}.math-display{text-align:center;margin:26px 0;overflow-x:auto}blockquote{border-left:3px solid var(--accent);margin:22px 0;padding:4px 18px;background:#edf9f7}
-.interactive-block{margin:38px -13px 28px;padding:27px;border:1px solid #b8d9d3;border-radius:20px;background:#fff;box-shadow:0 12px 30px rgba(18,52,54,.08)}.lab-header{display:flex;align-items:center;gap:9px;letter-spacing:.12em;font-size:12px;font-weight:800;color:#007e7b}.lab-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#00a78f}.lab-tag{margin-left:auto;letter-spacing:0;text-transform:none;color:#7d8996;font-weight:500}.interactive-block h3{font-size:25px;margin:13px 0 5px}.lab-lede{font-size:14px;color:var(--muted)}.lab-cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:22px}.controls{display:grid;align-content:start;gap:8px}.controls label{font-size:13px;font-weight:700;color:#283c53;margin-top:5px}.controls output{float:right;font-weight:600;color:#007e7b}.controls input{width:100%;accent-color:#008c80}.controls select{padding:10px;border:1px solid #d5e1e9;border-radius:9px;font:inherit;font-size:14px;background:#fbfdff;color:#142d44}.lab-results{background:#f0f8f7;border-radius:15px;padding:23px}.meta-label{font-size:12px;letter-spacing:.05em;font-weight:700;color:#526c74;margin:0}.memory-result{display:flex;align-items:baseline;gap:8px;margin:-7px 0 8px}.memory-result strong{font-size:45px;letter-spacing:-.04em;color:#006e71}.memory-result span{font-size:14px;color:#57737b}.meter-row{display:flex;justify-content:space-between;gap:7px;font-size:11px;color:#536975;font-weight:650;margin:13px 0 3px}.meter{height:9px;border-radius:20px;background:#dde9ee;overflow:hidden}.bar{height:100%;border-radius:20px}.baseline{background:#9fb6c9}.selected{background:#0aa891}.saving{margin-top:18px;font-size:14px;color:#00756d;font-weight:700}.headmap{background:#fbfcfe;border:1px solid #e3eaf1;border-radius:12px;margin-top:23px;padding:17px}.headmap-label{font-size:12px;color:#637386;font-weight:800;letter-spacing:.07em}.head-connections{display:flex;gap:10px;flex-wrap:wrap;margin-top:13px}.head-connection{font-size:13px;display:flex;align-items:center;gap:5px}.head-connection .q{border:1px solid #95b6d4;background:#e5f0fc;padding:4px 8px;border-radius:7px}.head-connection .kv{background:#d7f4eb;color:#006b5c;padding:4px 8px;border-radius:7px;font-weight:700}.lab-caveat{font-size:12px;color:#657588;line-height:1.5;margin:17px 0 0}.lab-actions{margin-top:20px;display:flex;flex-wrap:wrap;gap:10px}.action{display:inline-flex;justify-content:center;align-items:center;min-height:42px;padding:8px 16px;border-radius:9px;font-size:13px;font-weight:750;text-decoration:none}.primary{background:#007e7b;color:#fff}.secondary{background:#e9f1f5;color:#20526a}
-footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1px solid var(--line)}@media(max-width:720px){.nav-links{gap:10px}.lab-cols{grid-template-columns:1fr}.interactive-block{margin-inline:0;padding:20px}.lab-tag{display:none}article{padding:32px 18px 60px}}
+article{max-width:860px;margin:0 auto;padding:38px 24px 85px}article>p:first-child{font-size:18px}article h1,article>p:first-of-type{display:none}article h2{font-size:27px;line-height:1.3;letter-spacing:-.025em;margin:51px 0 16px;scroll-margin-top:30px}article h3{font-size:21px;margin:20px 0 8px}article p{margin:0 0 18px}article strong{font-weight:760}article table{width:100%;border-collapse:collapse;margin:20px 0 24px;background:#fff;border:1px solid var(--line);font-size:15px}article th,article td{padding:13px 15px;border-bottom:1px solid var(--line);text-align:left}article th{background:#eaf1f5}article img{max-width:100%;width:100%;border-radius:15px;box-shadow:0 12px 45px rgba(11,32,52,.15)}article img+p{font-size:13px;color:var(--muted);margin:6px 0 20px}article ol{padding-left:22px;font-size:14px;color:var(--muted)}article li{margin:8px 0}.math{overflow-x:auto}.math-display{text-align:center;margin:26px 0;overflow-x:auto}blockquote{border-left:3px solid var(--accent);margin:22px 0;padding:4px 18px;background:#edf9f7}.quote-source{margin:-10px 0 22px;font-size:12px;color:#6b7b89}
+.interactive-block{margin:38px -13px 28px;padding:27px;border:1px solid #b8d9d3;border-radius:20px;background:#fff;box-shadow:0 12px 30px rgba(18,52,54,.08)}.lab-header{display:flex;align-items:center;gap:9px;letter-spacing:.12em;font-size:12px;font-weight:800;color:#007e7b}.lab-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#00a78f}.lab-tag{margin-left:auto;letter-spacing:0;text-transform:none;color:#7d8996;font-weight:500}.interactive-block h3{font-size:25px;margin:13px 0 5px}.lab-lede{font-size:14px;color:var(--muted)}.lab-cols{display:grid;grid-template-columns:minmax(250px,320px) 1fr;gap:28px;margin-top:22px;align-items:start}.controls{display:grid;align-content:start;gap:8px}.controls label{font-size:13px;font-weight:700;color:#283c53;margin-top:5px}.controls output{float:right;font-weight:600;color:#007e7b}.controls input{width:100%;accent-color:#008c80}.controls select{padding:10px;border:1px solid #d5e1e9;border-radius:9px;font:inherit;font-size:14px;background:#fbfdff;color:#142d44}.lab-hint{margin-top:10px;padding:11px 12px;border-radius:11px;background:#f4faf9;border:1px solid #d9ebe8;font-size:12px;line-height:1.5;color:#5d707f}.lab-side{display:grid;gap:14px}.lab-visual{background:#fbfcfe;border:1px solid #e3eaf1;border-radius:15px;padding:16px 16px 13px}.lab-visual-top{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}.lab-visual h4{margin:2px 0 0;font-size:19px;line-height:1.25;color:#173550}.viz-badges{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px}.viz-badge{font-size:11px;font-weight:800;letter-spacing:.04em;padding:5px 9px;border-radius:999px;background:#e7f5f3;color:#0c6f6e;border:1px solid #cce6e3}.viz-caption{font-size:12px;color:#607284;line-height:1.55;margin-top:8px;min-height:38px}.lab-results{background:#f0f8f7;border-radius:15px;padding:23px}.meta-label{font-size:12px;letter-spacing:.05em;font-weight:700;color:#526c74;margin:0}.memory-result{display:flex;align-items:baseline;gap:8px;margin:-7px 0 8px}.memory-result strong{font-size:45px;letter-spacing:-.04em;color:#006e71}.memory-result span{font-size:14px;color:#57737b}.meter-row{display:flex;justify-content:space-between;gap:7px;font-size:11px;color:#536975;font-weight:650;margin:13px 0 3px}.meter{height:9px;border-radius:20px;background:#dde9ee;overflow:hidden}.bar{height:100%;border-radius:20px}.baseline{background:#9fb6c9}.selected{background:#0aa891}.saving{margin-top:18px;font-size:14px;color:#00756d;font-weight:700}.lab-caveat{font-size:12px;color:#657588;line-height:1.5;margin:17px 0 0}.lab-actions{margin-top:20px;display:flex;flex-wrap:wrap;gap:10px}.action{display:inline-flex;justify-content:center;align-items:center;min-height:42px;padding:8px 16px;border-radius:9px;font-size:13px;font-weight:750;text-decoration:none}.primary{background:#007e7b;color:#fff}.secondary{background:#e9f1f5;color:#20526a}#lab-config-svg{width:100%;height:auto;display:block;margin-top:10px}.cfg-label{font:700 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:#415466}.cfg-micro{font:600 10.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:#647789}.cfg-title{font:800 13.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:#1a3755}.cfg-chip{fill:#ecf3fa;stroke:#b9ccdc}.cfg-chip-accent{fill:#fff7e8;stroke:#dfc28f}.cfg-layer{fill:#f7fbff;stroke:#9db8cd}.cfg-kv{fill:#d8f1e8;stroke:#89cdb9}.cfg-q{fill:#e6f0fc;stroke:#8fb3d4}.cfg-prec-fp{fill:#e6f0fc;stroke:#8fb3d4}.cfg-prec-int{fill:#d8f1e8;stroke:#89cdb9}.cfg-arrow{stroke:#65839c;stroke-width:1.6;fill:none;marker-end:url(#cfg-arrow)}.cfg-note{fill:#0d6f6e;font:700 11px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1px solid var(--line)}@media(max-width:720px){.nav-links{gap:10px}.lab-cols{grid-template-columns:1fr}.interactive-block{margin-inline:0;padding:20px}.lab-tag{display:none}.lab-visual-top{display:block}.viz-badges{justify-content:flex-start;margin-top:10px}article{padding:32px 18px 60px}}
 </style><script>window.MathJax={tex:{inlineMath:[['\(','\)']],displayMath:[['\[','\]']]},svg:{fontCache:'global'}};</script><script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script><link href="kv_animation.css" rel="stylesheet"/><style>.blog-intro{font-size:17px;line-height:1.8;max-width:850px}</style></head><body><nav><a class="brand" href="#top">KV CACHE PARADOX</a><div class="nav-links"><a href="#section-1">The idea</a><a href="#playground">Interactive lab</a><a href="#references">References</a></div></nav><hero id="top"><div class="hero-inner"><p class="eyebrow">Principles of Deep Learning · An interactive explainer</p><h1>The KV Cache Paradox:<br/>Trading Memory for Speed</h1><p class="subtitle">How LLMs avoid redundant computation—and why memory becomes the next bottleneck.</p><div class="hero-meta"><span class="pill">Transformer decoding</span><span class="pill">KV Cache</span><span class="pill">GQA + INT8</span><span class="pill">PyTorch Colab Lab</span></div></div></hero><article><h1>The KV Cache Paradox: Trading Memory for Speed</h1>
 <p><em>How LLMs avoid redundant computation—and why memory becomes the next bottleneck.</em></p>
-<p class="blog-intro">In 2017, <em>Attention Is All You Need</em> introduced the Transformer, opening a new era of artificial intelligence. Since then, researchers have relentlessly pursued better performance by scaling up models, transforming AI from a research breakthrough into an everyday utility. However, this progress has come at a growing hardware cost: larger models demand more computation, memory, and bandwidth. As Kwon et al. (2023) warned, <strong>“memory will become an increasingly significant bottleneck.”</strong> This raises a question that I find increasingly important: rather than only making AI models more capable, how can we make them more efficient and accessible? Among the optimization techniques discussed in our <em>Principles of Deep Learning</em> course, <strong>KV Cache</strong> caught my attention because of its intriguing trade-off: it accelerates inference by storing intermediate results, effectively trading memory for computation. But what happens when memory itself becomes the bottleneck?</p>
+<p class="blog-intro">In 2017, <em>Attention Is All You Need</em> introduced the Transformer and opened a new paradigm for AI. Since then, the field has pushed relentlessly for better performance, producing ever larger models that are now used as everyday tools. But as model quality improved, the hardware bill became impossible to ignore: inference now depends not only on model intelligence, but also on computation, memory, and bandwidth. That shift is one reason I chose <strong>KV Cache</strong> from the many topics in our <em>Principles of Deep Learning</em> course. It sits exactly at the intersection between model quality and systems efficiency. As Sam Altman has argued, <strong>“The cost of AI will converge to the cost of energy.”</strong> If that is true, then improving AI is no longer only about making models stronger — it is also about making them cheaper to run. Among the optimization techniques introduced in lecture, KV Cache stood out to me because it speeds up autoregressive decoding by storing intermediate results, creating a clear and intuitive trade-off between memory and computation. But what happens when memory itself becomes the bottleneck?</p><p class="quote-source">Source: Sam Altman, quoted in OpenAI, <em>Electrons Are Destiny</em> (2025).</p>
 <h2 id="section-1">1. Why does the past get recomputed?</h2>
 <p>In a decoder-only Transformer, each token produces a <strong>query (Q)</strong>, <strong>key (K)</strong>, and <strong>value (V)</strong>. A query compares itself with keys, then mixes the corresponding values. For the newest token at position <span class="math">\(t\)</span>:</p>
 <div class="math">$$
@@ -137,14 +137,14 @@ $$</div>
 <p>The lecture's <strong>MHA → GQA → MQA</strong> progression offers one answer. Standard <strong>multi-head attention (MHA)</strong> gives each query head its own K/V head. <strong>Grouped-query attention (GQA)</strong> lets multiple query heads share a K/V head; <strong>multi-query attention (MQA)</strong> uses just one shared K/V head. With four query heads, moving from four KV heads to one quarters the KV head storage, assuming the other dimensions are fixed. This is an <strong>architectural change</strong>, not a free switch on an unchanged model. <a href="https://aclanthology.org/2023.emnlp-main.298/">Ainslie et al. (2023)</a> study this trade-off.</p>
 <p>A second answer, extending beyond the lecture, is <strong>KV Cache Quantization</strong>. Instead of storing each K/V value in floating point, we can store a lower-precision approximation. Our playground implements <strong>INT8 K/V tensors plus per-token, per-head scales</strong>. Fewer bytes are stored, but quantization introduces numerical error and dequantization overhead. More sophisticated methods, such as <a href="https://proceedings.mlr.press/v235/liu24bz.html">KIVI</a>, make different choices for keys and values; our simple INT8 experiment is <strong>not</strong> a reproduction of KIVI.</p>
 <p>These approaches solve different parts of the same memory equation: <strong>GQA reduces the number of KV heads; quantization reduces bytes per stored value.</strong></p>
-<p><img alt="Colab storyboard: MHA and GQA head layout, the prompt, decoding, and cache storage" src="KV_Cache_Blog_Style_Preview.svg"/></p>
+<p><img alt="Colab storyboard: MHA and GQA head layout, the prompt, decoding, and cache storage" src="KV_Cache_Blog_Style_Preview.png"/></p>
 <p><em>Figure 3. The full Colab storyboard visualizes MHA/GQA and INT8 cache configurations. It is a structural illustration, not measured speedup.</em></p>
 <h2 id="section-5">5. Test the trade-off yourself</h2>
 <p>Our <strong>PyTorch toy causal Transformer</strong> lets you change prompt length, model width, layers, KV heads, and precision. The storyboard updates immediately; <strong>Run benchmark</strong> measures real forward passes in Colab.</p>
 <section aria-labelledby="play-title" class="interactive-block" id="playground">
-<div class="lab-header"><span class="lab-dot"></span><span>LIVE THEORY EXPLORER</span><span class="lab-tag">from the notebook's KV-size formula</span></div>
+<div class="lab-header"><span class="lab-dot"></span><span>LIVE THEORY EXPLORER</span><span class="lab-tag">config-aware sketch + KV-size formula</span></div>
 <h3 id="play-title">How large is the cache?</h3>
-<p class="lab-lede">This in-page control estimates <strong>persistent KV storage only</strong>. For actual timed PyTorch generation, use the Colab notebook below.</p>
+<p class="lab-lede">This in-page control estimates <strong>persistent KV storage only</strong>. The figure on the right changes immediately with your configuration, so the architecture is easier to connect to the numbers. For actual timed PyTorch generation, use the Colab notebook below.</p>
 <div class="lab-cols">
 <div class="controls">
 <label for="context-slider">Sequence length <output id="context-value">256 tokens</output></label>
@@ -155,6 +155,23 @@ $$</div>
 <select id="kv-select"><option value="4">4 — MHA</option><option selected="" value="2">2 — GQA</option><option value="1">1 — MQA</option></select>
 <label for="precision-select">Cache precision</label>
 <select id="precision-select"><option value="16">FP16</option><option value="8">INT8 + FP32 scales</option></select>
+<div class="lab-hint">Tip: try switching <strong>4 → 1 KV heads</strong> and <strong>FP16 → INT8</strong>. The figure explains <em>what</em> changed, while the bars explain <em>how much</em> memory that saves.</div>
+</div>
+<div class="lab-side">
+<div aria-live="polite" class="lab-visual">
+<div class="lab-visual-top">
+<div>
+<p class="meta-label">Config-aware sketch</p>
+<h4 id="viz-title">2-layer transformer · GQA · FP16</h4>
+</div>
+<div class="viz-badges">
+<span class="viz-badge" id="badge-layers">2 layers</span>
+<span class="viz-badge" id="badge-heads">2 KV heads</span>
+<span class="viz-badge" id="badge-precision">FP16</span>
+</div>
+</div>
+<svg aria-labelledby="viz-title" id="lab-config-svg" role="img" viewBox="0 0 560 380"></svg>
+<div class="viz-caption" id="viz-caption">Grouped-query attention lets multiple query heads share the same KV head.</div>
 </div>
 <div aria-live="polite" class="lab-results">
 <p class="meta-label">Estimated persistent K/V data</p>
@@ -166,7 +183,7 @@ $$</div>
 <div class="saving"><span id="saving-label">—</span> less storage vs baseline</div>
 </div>
 </div>
-<div class="headmap"><span class="headmap-label">Head sharing</span><div class="head-connections" id="head-connections"></div></div>
+</div>
 <p class="lab-caveat">Assumptions: batch = 1, model width = 128, query heads = 4, head size = 32. INT8 includes two FP32 scale values per token, KV head and layer. These are analytical estimates, not benchmark measurements or total GPU usage.</p>
 <div class="lab-actions">
 <a class="action primary" download="" href="KV_Cache_Paradox_Blog_Style.ipynb">Download full Colab notebook</a>
@@ -185,32 +202,166 @@ $$</div>
 <li>Joshua Ainslie et al. (2023). <a href="https://aclanthology.org/2023.emnlp-main.298/">GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints</a>. EMNLP.</li>
 <li>Noam Shazeer (2019). <a href="https://arxiv.org/abs/1911.02150">Fast Transformer Decoding: One Write-Head is All You Need</a>.</li>
 <li>Zirui Liu et al. (2024). <a href="https://proceedings.mlr.press/v235/liu24bz.html">KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache</a>. ICML.</li>
-<li id="ref-pagedattention">Woosuk Kwon et al. (2023). <a href="https://doi.org/10.1145/3600006.3613165">Efficient Memory Management for Large Language Model Serving with PagedAttention</a>. SOSP 2023, Section 3 (quoted in the introduction).</li></ol>
+<li id="ref-pagedattention">Woosuk Kwon et al. (2023). <a href="https://doi.org/10.1145/3600006.3613165">Efficient Memory Management for Large Language Model Serving with PagedAttention</a>. SOSP 2023.</li><li id="ref-altman">OpenAI (2025). <a href="https://cdn.openai.com/global-affairs/openai-us-infrastructure-blueprint-sep-2025.pdf">Electrons Are Destiny</a>, quoting Sam Altman: “The cost of AI will converge to the cost of energy.”</li></ol>
 </article><footer>Made as an educational visualization and reproducible PyTorch experiment. No benchmark results are fabricated.</footer><script>
-const seq=document.getElementById('context-slider');
-const ly=document.getElementById('layers-select');
-const kh=document.getElementById('kv-select');
-const bits=document.getElementById('precision-select');
-function fmtKiB(x){return x >= 1024 ? (x/1024).toFixed(2) + ' MiB' : x.toFixed(1)+' KiB';}
-function refresh(){
- const T=Number(seq.value),L=Number(ly.value),H=Number(kh.value),b=Number(bits.value),D=128,Hq=4,dh=D/Hq,B=1;
- document.getElementById('context-value').textContent=T+' tokens';
- // FP16 baseline: both K and V, per layer.
- const base=2*B*L*T*Hq*dh*2;
- // INT8 in the notebook saves one fp32 scale per token, head, and each of K and V.
- const selected=2*B*L*T*H*dh*(b/8)+(b===8?2*B*L*T*H*4:0);
- const k=selected/1024,ratio=selected/base;
- document.getElementById('cache-kib').textContent=k.toFixed(1);
- document.getElementById('baseline-kib').textContent=fmtKiB(base/1024);
- document.getElementById('selected-kib').textContent=fmtKiB(k);
- document.getElementById('selected-bar').style.width=(100*ratio).toFixed(2)+'%';
- document.getElementById('saving-label').textContent=((1-ratio)*100).toFixed(1)+'%';
- let markup='';
- for(let i=0;i<Hq;i++){
-   let dest=Math.floor(i/(Hq/H))+1;
-   markup+=`<span class="head-connection"><span class="q">Q${i+1}</span><span aria-hidden="true">→</span><span class="kv">KV${dest}</span></span>`;
- }
- document.getElementById('head-connections').innerHTML=markup;
-}
-[seq,ly,kh,bits].forEach(x=>x.addEventListener('input',refresh));refresh();
+/* Section 5 — Live KV Cache Architecture Explorer
+ * Educational diagrams and storage estimates (not simulated GPU timings).
+ * Four query heads, head dimension 32, batch size 1; INT8 includes FP32 scales.
+ */
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const context = $('context-slider');
+  const layers = $('layers-select');
+  const kvHeads = $('kv-select');
+  const precision = $('precision-select');
+  const canvas = $('lab-config-svg');
+  if (![context, layers, kvHeads, precision, canvas].every(Boolean)) return;
+
+  const QUERY_HEADS = 4;
+  const HEAD_DIM = 32;
+  const BATCH = 1;
+
+  function fmtKiB(value) {
+    return value >= 1024 ? (value / 1024).toFixed(2) + ' MiB' : value.toFixed(1) + ' KiB';
+  }
+  function iconRect(x, y, w, h, cssClass, rx = 7) {
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" class="${cssClass}"/>`;
+  }
+  function t(x, y, label, cssClass = 'cfg-label', anchor = 'middle') {
+    return `<text x="${x}" y="${y}" text-anchor="${anchor}" class="${cssClass}">${label}</text>`;
+  }
+  function drawLayers(L) {
+    const steps = L === 2 ? ['Layer 2', 'Layer 1'] :
+      [`Layer ${L}`, `Layer ${L - 1}`, '⋮', 'Layer 2', 'Layer 1'];
+    const start = 86;
+    const stepGap = L === 2 ? 78 : 42;
+    const totalHeight = (steps.length - 1) * stepGap;
+    const offset = L === 2 ? 57 : 0;
+    let shapes = '';
+    steps.forEach((name, i) => {
+      const y = start + offset + stepGap * i;
+      if (name === '⋮') {
+        shapes += t(94, y + 23, '⋮', 'cfg-title');
+      } else {
+        shapes += iconRect(34, y, 121, 32, 'cfg-layer');
+        shapes += t(94.5, y + 21, name, 'cfg-label');
+      }
+      if (i < steps.length - 1) {
+        shapes += `<path d="M94 ${y + (name === '⋮' ? 29 : 33)} V ${start + offset + stepGap*(i+1)}" stroke="#94b4c9" stroke-width="1.5"/>`;
+      }
+    });
+    shapes += t(94, Math.max(308, start + offset + totalHeight + 54),
+      `K/V at all ${L} layers`, 'cfg-note');
+    return shapes;
+  }
+  function drawHeadSharing(H) {
+    const queryXs = [234, 274, 314, 354];
+    const queryY = 121;
+    const kvXs = H === 4 ? [231, 272, 313, 354] : H === 2 ? [250, 334] : [293];
+    const groupSize = QUERY_HEADS / H;
+    let shapes = t(293, 76, '4 query heads', 'cfg-label');
+    for (let i = 0; i < QUERY_HEADS; i++) {
+      shapes += `<circle cx="${queryXs[i]}" cy="${queryY}" r="15" class="cfg-q"/>`;
+      shapes += t(queryXs[i], queryY + 4.5, `Q${i + 1}`, 'cfg-micro');
+      const j = Math.floor(i / groupSize);
+      const dest = kvXs[j];
+      // Deliberately separate connections to reveal sharing.
+      shapes += `<path d="M${queryXs[i]} ${queryY + 16} L${dest} 191" stroke="#6f98ad" stroke-width="1.65" fill="none"/>`;
+    }
+    for (let j = 0; j < H; j++) {
+      shapes += iconRect(kvXs[j] - 20, 191, 40, 27, 'cfg-kv', 6);
+      shapes += t(kvXs[j], 209, `KV${j + 1}`, 'cfg-micro');
+    }
+    const mode = H === 4 ? 'MHA' : H === 2 ? 'GQA' : 'MQA';
+    shapes += t(293, 251, `${mode} · ${QUERY_HEADS} Q → ${H} KV`, 'cfg-title');
+    shapes += t(293, 276, `${groupSize} Q head${groupSize > 1?'s':''} per KV head`, 'cfg-micro');
+    return shapes;
+  }
+  function drawPrecision(bits) {
+    let shapes = '';
+    if (bits === 16) {
+      shapes += iconRect(432, 95, 36, 69, 'cfg-prec-fp', 6);
+      shapes += iconRect(482, 95, 36, 69, 'cfg-prec-fp', 6);
+      shapes += t(450, 135, '16b', 'cfg-label');
+      shapes += t(500, 135, '16b', 'cfg-label');
+      shapes += t(475, 186, 'K and V in FP16', 'cfg-micro');
+      shapes += t(475, 207, '2 bytes / value', 'cfg-micro');
+    } else {
+      shapes += iconRect(429, 104, 26, 50, 'cfg-prec-int', 6);
+      shapes += iconRect(464, 104, 26, 50, 'cfg-prec-int', 6);
+      shapes += iconRect(501, 94, 25, 69, 'cfg-prec-fp', 6);
+      shapes += t(442, 133, '8b', 'cfg-micro');
+      shapes += t(477, 133, '8b', 'cfg-micro');
+      shapes += t(513, 131, 'S', 'cfg-micro');
+      shapes += t(475, 186, 'INT8 K/V + scale', 'cfg-micro');
+      shapes += t(475, 207, '1 byte + FP32 scales', 'cfg-micro');
+    }
+    shapes += t(475, 251, bits === 16 ? 'no quantization' : 'quantize → store', 'cfg-note');
+    return shapes;
+  }
+  function drawCacheTimeline(T, L, H) {
+    let shapes = t(293, 327, `Cache: ${T} tokens × ${L} layers × ${H} KV heads`, 'cfg-note');
+    const slotCount = 7;
+    for (let i = 0; i < slotCount; i++) {
+      const x = 214 + 26 * i;
+      shapes += iconRect(x, 342, 21, 19, 'cfg-kv', 3);
+      if (i === 0) shapes += t(x+10, 356, 't1', 'cfg-micro');
+      else if (i === slotCount-1) shapes += t(x+10, 356, 'tT', 'cfg-micro');
+      else if (i === 3) shapes += t(x+10, 356, '…', 'cfg-micro');
+    }
+    return shapes;
+  }
+  function update() {
+    const T = Number(context.value);
+    const L = Number(layers.value);
+    const H = Number(kvHeads.value);
+    const bits = Number(precision.value);
+    const mode = H === 4 ? 'MHA' : H === 2 ? 'GQA' : 'MQA';
+    const selectedBytes = 2*BATCH*L*T*H*HEAD_DIM*(bits/8) +
+      (bits === 8 ? 2*BATCH*L*T*H*4 : 0);
+    const baselineBytes = 2*BATCH*L*T*QUERY_HEADS*HEAD_DIM*2;
+    const ratio = selectedBytes/baselineBytes;
+    const caption = H === 4
+      ? 'MHA: every query head has its own KV head.'
+      : H === 2
+        ? 'GQA: two query heads share each KV head.'
+        : 'MQA: all four query heads share one KV head.';
+    const precisionCaption = bits === 16
+      ? 'FP16 stores each K/V number in 16 bits.'
+      : 'INT8 uses smaller K/V tensors plus FP32 scales; values may have quantization error.';
+
+    $('context-value').textContent = `${T} tokens`;
+    $('cache-kib').textContent = (selectedBytes/1024).toFixed(1);
+    $('baseline-kib').textContent = fmtKiB(baselineBytes/1024);
+    $('selected-kib').textContent = fmtKiB(selectedBytes/1024);
+    $('selected-bar').style.width = `${(100*ratio).toFixed(2)}%`;
+    $('saving-label').textContent = `${((1-ratio)*100).toFixed(1)}%`;
+    $('viz-title').textContent = `${L} layers · ${mode} · ${bits === 16 ? 'FP16' : 'INT8'}`;
+    $('badge-layers').textContent = `${L} layers`;
+    $('badge-heads').textContent = `${H} KV head${H > 1 ? 's' : ''}`;
+    $('badge-precision').textContent = bits === 16 ? 'FP16' : 'INT8';
+    $('viz-caption').textContent = `${caption} ${precisionCaption}`;
+
+    canvas.innerHTML = `
+      <rect x="1" y="1" width="558" height="378" rx="15" fill="#fff" stroke="#dce6ee"/>
+      <rect x="21" y="52" width="148" height="257" rx="13" fill="#f7fbff" stroke="#e2eaf1"/>
+      <rect x="191" y="52" width="205" height="257" rx="13" fill="#f9fbfe" stroke="#e2eaf1"/>
+      <rect x="412" y="52" width="133" height="257" rx="13" fill="#f9fbfe" stroke="#e2eaf1"/>
+      ${t(95, 29, 'Transformer stack', 'cfg-title')}
+      ${t(293, 29, 'Head sharing', 'cfg-title')}
+      ${t(477, 29, 'KV precision', 'cfg-title')}
+      ${drawLayers(L)}
+      ${drawHeadSharing(H)}
+      ${drawPrecision(bits)}
+      ${drawCacheTimeline(T, L, H)}
+    `;
+  }
+  for (const el of [context, layers, kvHeads, precision]) {
+    el.addEventListener('input', update);
+    el.addEventListener('change', update);
+  }
+  update();
+})();
+
 </script><script src="kv_animation.js"></script></body></html>
