@@ -135,7 +135,7 @@ $$</div>
 </section>
 <h2 id="section-4">4. Can we remember less?</h2>
 <p>The lecture's <strong>MHA → GQA → MQA</strong> progression reduces KV head count. With four query heads, GQA can share two KV heads; MQA uses one. Holding other dimensions fixed, one instead of four KV heads quarters raw cache storage. Unlike a runtime toggle, this changes the model architecture.</p>
-<p>Beyond lecture, <strong>KV quantization</strong> reduces bytes per stored value. Our toy notebook stores INT8 K/V with FP32 scales: less storage, but numerical error and dequantization overhead. It does not reproduce more advanced methods such as <a href="https://proceedings.mlr.press/v235/liu24bz.html">KIVI</a>.</p>
+<p>Beyond lecture, <strong>KV quantization</strong> reduces bytes per stored value. For example, INT8 K/V with FP32 scales saves space but adds rounding error and dequantization work. Our GPU experiment compares only no cache and FP16 cache; it does not test INT8 or reproduce methods such as <a href="https://proceedings.mlr.press/v235/liu24bz.html">KIVI</a>.</p>
 <p><strong>GQA changes how many KV vectors exist; quantization changes how each is represented.</strong></p>
 <p><img alt="Colab storyboard: MHA and GQA head layout, the prompt, decoding, and cache storage" src="KV_Cache_Blog_Style_Preview.svg"/></p>
 <p>Figure 3. Structural comparison (not a speed measurement).</p>
@@ -201,10 +201,10 @@ $$</div>
 </div>
 <p class="lab-caveat" id="gpu-details"></p>
 </div>
-<p><strong>Measured observation:</strong> At 64 generated predictions, caching reduced Tesla T4 runtime from <strong>275.73 to 154.70 ms (1.78× faster)</strong>, while retaining <strong>0.746 MiB</strong> of K/V. The speedup rose from 1.23× at 8 predictions. This illustrates the trade-off, <strong>not</strong> a measured GPU memory bottleneck. Identical weights and forced continuation tokens isolate the cache mechanism.</p>
+<p><strong>What we observed:</strong> At 8 predictions, caching gave a <strong>1.23× speedup</strong> while retaining <strong>0.527 MiB</strong> of K/V. At 64 predictions, it was <strong>1.78× faster</strong> (275.73 → 154.70 ms), with <strong>0.746 MiB</strong> retained. The same weights and forced tokens isolate the caching mechanism. This does <strong>not</strong> demonstrate a memory-bandwidth bottleneck.</p>
 <h2 id="section-6">6. What did we actually buy?</h2>
-<p>KV caching avoids recomputing previous tokens, but each newly processed token leaves behind K/V data that must be stored and read.</p>
-<p><strong>Efficient inference changes which resource pays the cost; it does not make work free.</strong> If caching speeds up one response, how might its growing memory footprint affect how many conversations a GPU can handle at once? This remains an open question.</p>
+<p>KV Cache saves repeated computation, but the saved K/V vectors persist in GPU memory—and each new query still needs to read them. Our T4 experiment measures the time saved and bytes retained, not memory bandwidth.</p>
+<p><strong>So where does the bottleneck move?</strong> If the past no longer needs to be recomputed but still has to be read at every step, <strong>when might memory bandwidth, rather than arithmetic, become the limit on generating the next token?</strong></p>
 <h2 id="references">References</h2>
 <ol>
 <li>Namhoon Lee. <em>Principles of Deep Learning: Transformers</em>, POSTECH, Fall 2026, slides 8, 15, 35, 38–40, and 50.</li>
