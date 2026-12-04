@@ -2,7 +2,7 @@
 
 *How LLMs avoid redundant computation—and why memory becomes the next bottleneck.*
 
-The 2017 Transformer made scaling AI remarkably effective. As increasingly capable models became everyday tools, however, their inference costs exposed a new constraint: hardware. Sam Altman observed that “the cost of AI will converge to the cost of energy.” That shift—from capability alone to efficiency—motivated my choice of **KV Cache** from our *Principles of Deep Learning* course. It speeds up generation by remembering intermediate results, but remembering itself consumes memory. **When is that trade worthwhile?**
+Since the 2017 Transformer, increasingly capable AI models have become everyday tools—but their hardware costs have grown. Sam Altman observed that “the cost of AI will converge to the cost of energy.” That trade-off motivated my choice of **KV Cache** from *Principles of Deep Learning*: faster generation through stored K/V, at a memory cost. **When is that trade worthwhile?**
 
 Source: [OpenAI, *Electrons Are Destiny* (2025)](https://cdn.openai.com/global-affairs/openai-us-infrastructure-blueprint-sep-2025.pdf), quoting Sam Altman.
 
@@ -26,7 +26,7 @@ It avoids repeated token processing—not attention over past tokens, and not by
 
 **Figure 1:** Trace input, GPU computation, HBM reads, and layer-wise K/V writes. The cached path finishes first and waits for the full-prefix path.
 
-**Interactive Figure 1:** SVG animation contrasts full-prefix recomputation with layer-wise K/V caching and HBM reads.
+Interactive Figure 1: SVG animation contrasts prefix recomputation with cached K/V reads and writes.
 
 The lecture compares per-step compute for width *D* and context length *N*:
 
@@ -51,7 +51,7 @@ Cache occupancy grows with context and concurrent requests. Each decode step mus
 
 So what does one additional token **save in computation** while it remains **resident in memory**?
 
-**Interactive Figure 2:** Saved token-forwards versus the number of cache slot-steps over time, an illustrative—not physical—cost metric.
+Interactive Figure 2: Abstract saved-work units versus K/V memory residency, measured in slot-steps.
 
 ## 4. Can we remember less?
 
@@ -69,11 +69,11 @@ Figure 3. Structural comparison (not a speed measurement).
 
 Explore the architecture, head sharing, precision, and theoretical cache size here. The accompanying Colab notebook measures actual PyTorch decoding.
 
-**Interactive Explorer:** Adjust layers, sequence length, KV heads, and precision to update the diagram and storage estimate. The linked Colab notebook measures actual latency.
+Interactive Explorer: Change layers, KV heads, precision and sequence length to see how KV storage changes.
 
 ![Measured toy Transformer CPU results: as prompt length and tokens generated increase, KV cache speedup and cache memory both grow.](kv_cache_measured_tradeoff.svg)
 
-**Figure 4 · Measured trade-off (CPU).** With a 128-token prompt and 64 predictions, caching changed total latency from **210.1 to 39.4 ms (5.34×)** while retaining **0.373 MiB** of K/V. This raises a hypothesis, not yet a GPU result: at high concurrency, retaining and reading caches could limit throughput even if one request becomes faster.
+**Figure 4 · Measured trade-off (CPU).** At 128 prompt tokens and 64 predictions, caching cut latency **210.1 → 39.4 ms (5.34×)** while storing **0.373 MiB** of K/V. **Hypothesis:** with many concurrent GPU requests, cache occupancy and reads could constrain throughput.
 
 In Colab, compare no cache vs FP cache (same weights and logits), GQA head counts (memory), and FP vs INT8 (memory, error, latency).
 
@@ -81,9 +81,9 @@ The model is randomly initialized; forced tokens isolate the mechanisms, **not t
 
 ## 6. What did we actually buy?
 
-Caching replaces redundant computation with persistent K/V storage and reads. GQA and quantization reduce that memory cost, with their own compromises.
+Caching replaces redundant computation with persistent K/V storage and reads. GQA and quantization reduce this cost.
 
-**Efficient inference chooses which resource to spend; it does not make work free.** Could faster single-user decoding eventually reduce the number of concurrent users that fit in GPU memory? That is the next experiment.
+**Efficient inference chooses which resource to spend; it does not make work free.** Could faster per-request decoding limit concurrent GPU requests? A question for future testing.
 
 ## References
 
