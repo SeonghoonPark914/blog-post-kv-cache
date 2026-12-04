@@ -73,7 +73,7 @@ Interactive Explorer: Change layers, KV heads, precision and sequence length to 
 
 **GPU Experiment — latency versus retained K/V memory.** A companion [Colab GPU experiment](https://colab.research.google.com/github/SeonghoonPark914/blog-post-kv-cache/blob/main/KV_Cache_GPU_Experiment.ipynb) holds architecture, model weights, prompt, and continuation fixed while varying the number of generated predictions. It records synchronized CUDA latency and persistent K/V bytes, then exports `gpu_benchmark.json`.
 
-**GPU measurements pending:** no GPU data have been recorded yet. Once the experiment is run and its JSON uploaded, the website displays two measured graphs: generation latency and persistent KV memory. The earlier CPU graph is intentionally omitted rather than represented as a GPU result.
+**Measured on Tesla T4 (FP16; 4 layers, width 256, batch 1, prompt 128):** caching reduced total latency from **275.73 to 154.70 ms (1.78× faster)** for 64 predictions, retaining **0.746 MiB** of K/V. With 8 predictions, the measured speedup was only **1.23×** while retaining **0.527 MiB**. Both series are plotted from the uploaded [GPU measurements](gpu_benchmark.json). These observations demonstrate reduced redundant computation in this implementation, **not** the onset of a GPU memory bottleneck.
 
 The focused question is: **how much redundant work can we avoid by keeping K/V in memory?** The toy model uses forced continuation tokens to compare computations rather than generated language quality.
 
