@@ -10,7 +10,7 @@ article{max-width:860px;margin:0 auto;padding:38px 24px 85px}article>p:first-chi
 footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1px solid var(--line)}@media(max-width:720px){.nav-links{gap:10px}.lab-cols{grid-template-columns:1fr}.interactive-block{margin-inline:0;padding:20px}.lab-tag{display:none}.lab-visual-top{display:block}.viz-badges{justify-content:flex-start;margin-top:10px}article{padding:32px 18px 60px}}
 .measured-figure{margin:25px 0 20px}.measured-figure img{width:100%;box-shadow:none;background:#fff;border:1px solid #e1e8ef}.measured-figure figcaption{font-size:12px;color:#576d7e;line-height:1.55;margin-top:7px}</style><script>window.MathJax={tex:{inlineMath:[['\(','\)']],displayMath:[['\[','\]']]},svg:{fontCache:'global'}};</script><script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script><link href="kv_animation.css" rel="stylesheet"/><style>.blog-intro{font-size:17px;line-height:1.8;max-width:850px}</style></head><body><nav><a class="brand" href="#top">KV CACHE PARADOX</a><div class="nav-links"><a href="#section-1">The idea</a><a href="#playground">Interactive lab</a><a href="#references">References</a></div></nav><hero id="top"><div class="hero-inner"><p class="eyebrow">Principles of Deep Learning · An interactive explainer</p><h1>The KV Cache Paradox:<br/>Trading Memory for Speed</h1><p class="subtitle">How LLMs avoid redundant computation—and why memory becomes the next bottleneck.</p><div class="hero-meta"><span class="pill">Transformer decoding</span><span class="pill">KV Cache</span><span class="pill">GQA + INT8</span><span class="pill">PyTorch Colab Lab</span></div></div></hero><article><h1>The KV Cache Paradox: Trading Memory for Speed</h1>
 <p><em>How LLMs avoid redundant computation—and why memory becomes the next bottleneck.</em></p>
-<p class="blog-intro">The 2017 Transformer made scaling AI remarkably effective. As increasingly capable models became everyday tools, however, their inference costs exposed a new constraint: hardware. Sam Altman observed that “the cost of AI will converge to the cost of energy.” That shift—from capability alone to efficiency—motivated my choice of <strong>KV Cache</strong> from our <em>Principles of Deep Learning</em> course. It speeds up generation by remembering intermediate results, but remembering itself consumes memory. <strong>When is that trade worthwhile?</strong></p><p class="quote-source">Source: <a href="https://cdn.openai.com/global-affairs/openai-us-infrastructure-blueprint-sep-2025.pdf">OpenAI, <em>Electrons Are Destiny</em> (2025)</a>, quoting Sam Altman.</p>
+<p class="blog-intro">Since the 2017 Transformer, increasingly capable AI models have become everyday tools—but their hardware costs have grown. Sam Altman observed that “the cost of AI will converge to the cost of energy.” That trade-off motivated my choice of <strong>KV Cache</strong> from <em>Principles of Deep Learning</em>: faster generation through stored K/V, at a memory cost. <strong>When is that trade worthwhile?</strong></p><p class="quote-source">Source: <a href="https://cdn.openai.com/global-affairs/openai-us-infrastructure-blueprint-sep-2025.pdf">OpenAI, <em>Electrons Are Destiny</em> (2025)</a>, quoting Sam Altman.</p>
 <h2 id="section-1">1. Why does the past get recomputed?</h2>
 <p>A causal Transformer maps each token to a query (Q), key (K), and value (V). The newest query compares itself with past keys and mixes their values:</p>
 <div class="math">$$
@@ -71,7 +71,7 @@ $$</div>
 <div aria-label="Lifetime of four tokens across processing steps" class="kvc-life-grid" id="kvc-life-grid"></div>
 <p class="kvc-life-note" id="kvc-life-note">Previously processed K/V can be read at later steps.</p>
 </div>
-<p class="kvc-note"><strong>Note:</strong> K/V tiles represent layer-wise vectors, not full attention matrices. Both paths compute causal attention; only the cached path avoids reprocessing past tokens. Units and animation timing are illustrative. The prefix predicts the <em>next</em> token.</p>
+<p class="kvc-note"><strong>Note:</strong> K/V tiles represent layer-wise vectors, not attention matrices. Both paths still calculate attention. Animation units are illustrative; the prefix predicts the next token.</p>
 </div>
 </section>
 <p>The lecture compares per-step compute for width <em>D</em> and context length <em>N</em>:</p>
@@ -130,7 +130,7 @@ $$</div>
 <p>Slot-steps measure how long K/V remains stored, not bytes transferred.</p>
 </div>
 </div>
-<p class="kvs-foot"><strong>The surprising connection:</strong> Saved token-forwards: <em>n(n − 1)/2</em>, cache residency: <em>n(n + 1)/2</em> slot-steps per layer. These are different units, not directly comparable. <strong>Attention still costs work.</strong></p>
+<p class="kvs-foot"><strong>The surprising connection:</strong> Saved forwards: <em>n(n − 1)/2</em>; memory residency: <em>n(n + 1)/2</em> slot-steps. These are different units. <strong>Attention still costs work.</strong></p>
 </div>
 </section>
 <h2 id="section-4">4. Can we remember less?</h2>
@@ -144,7 +144,7 @@ $$</div>
 <section aria-labelledby="play-title" class="interactive-block" id="playground">
 <div class="lab-header"><span class="lab-dot"></span><span>LIVE THEORY EXPLORER</span><span class="lab-tag">config-aware sketch + KV-size formula</span></div>
 <h3 id="play-title">How large is the cache?</h3>
-<p class="lab-lede">Adjust settings to change the architecture diagram and <strong>estimated cache storage</strong>. Real latency is measured in Colab.</p>
+<p class="lab-lede">Change architecture settings to update the diagram and theoretical KV storage; measure latency in Colab.</p>
 <div class="lab-cols">
 <div class="controls">
 <label for="context-slider">Sequence length <output id="context-value">256 tokens</output></label>
@@ -184,7 +184,7 @@ $$</div>
 </div>
 </div>
 </div>
-<p class="lab-caveat">Assumptions: B=1, width=128, 4 query heads, head size=32. INT8 includes FP32 scales. Not total GPU memory or measured latency.</p>
+<p class="lab-caveat">B=1, width=128, 4 query heads, head size=32; INT8 includes FP32 scales. Not total GPU memory.</p>
 <div class="lab-actions">
 <a class="action primary" download="" href="KV_Cache_Paradox_Blog_Style.ipynb">Download full Colab notebook</a>
 <a class="action secondary" href="https://colab.research.google.com/" rel="noopener noreferrer" target="_blank">Open Google Colab</a>
@@ -193,13 +193,13 @@ $$</div>
 </section>
 <figure class="measured-figure">
 <img src="kv_cache_measured_tradeoff.svg" alt="Measured toy Transformer CPU results: as prompt length and tokens generated increase, KV cache speedup and cache memory both grow." loading="lazy"/>
-<figcaption><strong>Figure 4 · Measured trade-off (CPU).</strong> With a 128-token prompt and 64 predictions, caching changed total latency from <strong>210.1 to 39.4 ms (5.34×)</strong> while retaining <strong>0.373 MiB</strong> of K/V. This raises a hypothesis, not yet a GPU result: at high concurrency, retaining and reading caches could limit throughput even if one request becomes faster.</figcaption>
+<figcaption><strong>Figure 4 · Measured trade-off (CPU).</strong> At 128 prompt tokens and 64 predictions, caching cut latency <strong>210.1 → 39.4 ms (5.34×)</strong> while storing <strong>0.373 MiB</strong> of K/V. <strong>Hypothesis:</strong> with many concurrent GPU requests, cache occupancy and reads could constrain throughput.</figcaption>
 </figure>
 <p>In Colab, compare no cache vs FP cache (same weights and logits), GQA head counts (memory), and FP vs INT8 (memory, error, latency).</p>
 <p>The model is randomly initialized; forced tokens isolate the mechanisms, <strong>not text quality</strong>. Tiny-model Python overhead may dominate timings.</p>
 <h2 id="section-6">6. What did we actually buy?</h2>
-<p>Caching replaces redundant computation with persistent K/V storage and reads. GQA and quantization reduce that memory cost, with their own compromises.</p>
-<p><strong>Efficient inference chooses which resource to spend; it does not make work free.</strong> Could faster single-user decoding eventually reduce the number of concurrent users that fit in GPU memory? That is the next experiment.</p>
+<p>Caching replaces redundant computation with persistent K/V storage and reads. GQA and quantization reduce this cost.</p>
+<p><strong>Efficient inference chooses which resource to spend; it does not make work free.</strong> Could faster per-request decoding limit concurrent GPU requests? A question for future testing.</p>
 <h2 id="references">References</h2>
 <ol>
 <li>Namhoon Lee. <em>Principles of Deep Learning: Transformers</em>, POSTECH, Fall 2026, slides 8, 15, 35, 38–40, and 50.</li>
