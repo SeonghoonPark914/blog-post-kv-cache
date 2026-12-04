@@ -71,19 +71,17 @@ Explore the architecture, head sharing, precision, and theoretical cache size he
 
 Interactive Explorer: Change layers, KV heads, precision and sequence length to see how KV storage changes.
 
-![Measured toy Transformer CPU results: as prompt length and tokens generated increase, KV cache speedup and cache memory both grow.](kv_cache_measured_tradeoff.svg)
+**GPU Experiment — latency versus retained K/V memory.** A companion [Colab GPU experiment](https://colab.research.google.com/github/SeonghoonPark914/blog-post-kv-cache/blob/main/KV_Cache_GPU_Experiment.ipynb) holds architecture, model weights, prompt, and continuation fixed while varying the number of generated predictions. It records synchronized CUDA latency and persistent K/V bytes, then exports `gpu_benchmark.json`.
 
-**Figure 4 · Measured trade-off (CPU).** At 128 prompt tokens and 64 predictions, caching cut latency **210.1 → 39.4 ms (5.34×)** while storing **0.373 MiB** of K/V. **Hypothesis:** with many concurrent GPU requests, cache occupancy and reads could constrain throughput.
+**GPU measurements pending:** no GPU data have been recorded yet. Once the experiment is run and its JSON uploaded, the website displays two measured graphs: generation latency and persistent KV memory. The earlier CPU graph is intentionally omitted rather than represented as a GPU result.
 
-In Colab, compare no cache vs FP cache (same weights and logits), GQA head counts (memory), and FP vs INT8 (memory, error, latency).
-
-The model is randomly initialized; forced tokens isolate the mechanisms, **not text quality**. Tiny-model Python overhead may dominate timings.
+The focused question is: **how much redundant work can we avoid by keeping K/V in memory?** The toy model uses forced continuation tokens to compare computations rather than generated language quality.
 
 ## 6. What did we actually buy?
 
-Caching replaces redundant computation with persistent K/V storage and reads. GQA and quantization reduce this cost.
+KV caching avoids recomputing previous tokens, but each processed token leaves K/V data behind to be stored and read.
 
-**Efficient inference chooses which resource to spend; it does not make work free.** Could faster per-request decoding limit concurrent GPU requests? A question for future testing.
+**Efficient inference changes which resource pays the cost; it does not make work free.** If caching speeds up one response, how might its growing memory footprint affect how many conversations a GPU can handle at once? This remains an open question.
 
 ## References
 
