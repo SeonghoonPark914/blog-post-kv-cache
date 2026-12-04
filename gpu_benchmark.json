@@ -1,0 +1,101 @@
+{
+  "status": "measured",
+  "source": "colab_cuda_gpu",
+  "device": "Tesla T4",
+  "torch_version": "2.14.1+cu130",
+  "dtype": "float16",
+  "seed": 42,
+  "model": {
+    "layers": 4,
+    "width": 256,
+    "query_heads": 4,
+    "kv_heads": 4,
+    "batch_size": 1
+  },
+  "prompt_tokens": 128,
+  "generated_tokens": [
+    8,
+    16,
+    32,
+    64
+  ],
+  "repetitions": 5,
+  "warmups": 2,
+  "max_abs_logit_error": 0.0009765625,
+  "timestamp_utc": "2026-12-04T15:40:38.892426+00:00",
+  "measurements": [
+    {
+      "prompt_tokens": 128,
+      "generated_tokens": 8,
+      "mode": "no_cache",
+      "prefill_ms": 3.0926,
+      "decode_ms": 20.6361,
+      "total_ms": 23.6484,
+      "persistent_kv_mib": 0
+    },
+    {
+      "prompt_tokens": 128,
+      "generated_tokens": 8,
+      "mode": "kv_cache_fp16",
+      "prefill_ms": 3.0321,
+      "decode_ms": 16.244,
+      "total_ms": 19.293,
+      "persistent_kv_mib": 0.527344
+    },
+    {
+      "prompt_tokens": 128,
+      "generated_tokens": 16,
+      "mode": "no_cache",
+      "prefill_ms": 3.1267,
+      "decode_ms": 45.669,
+      "total_ms": 48.9823,
+      "persistent_kv_mib": 0
+    },
+    {
+      "prompt_tokens": 128,
+      "generated_tokens": 16,
+      "mode": "kv_cache_fp16",
+      "prefill_ms": 3.1174,
+      "decode_ms": 35.8877,
+      "total_ms": 38.9168,
+      "persistent_kv_mib": 0.558594
+    },
+    {
+      "prompt_tokens": 128,
+      "generated_tokens": 32,
+      "mode": "no_cache",
+      "prefill_ms": 3.4709,
+      "decode_ms": 124.0385,
+      "total_ms": 128.6781,
+      "persistent_kv_mib": 0
+    },
+    {
+      "prompt_tokens": 128,
+      "generated_tokens": 32,
+      "mode": "kv_cache_fp16",
+      "prefill_ms": 4.3154,
+      "decode_ms": 94.7587,
+      "total_ms": 99.0741,
+      "persistent_kv_mib": 0.621094
+    },
+    {
+      "prompt_tokens": 128,
+      "generated_tokens": 64,
+      "mode": "no_cache",
+      "prefill_ms": 4.4636,
+      "decode_ms": 270.9161,
+      "total_ms": 275.729,
+      "persistent_kv_mib": 0
+    },
+    {
+      "prompt_tokens": 128,
+      "generated_tokens": 64,
+      "mode": "kv_cache_fp16",
+      "prefill_ms": 3.0945,
+      "decode_ms": 151.6101,
+      "total_ms": 154.7046,
+      "persistent_kv_mib": 0.746094
+    }
+  ],
+  "caveat": "Randomly initialized toy model; forced tokens; GPU latency depends on hardware and implementation."
+}
