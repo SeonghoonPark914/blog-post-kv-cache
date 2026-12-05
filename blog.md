@@ -47,7 +47,7 @@ $$
 
 Here B is batch size, L layers, N stored positions, HKV KV heads, dh head width, and s bytes/value; 2 counts K and V.
 
-Cache occupancy grows with context and concurrent requests. Each decode step must also **read** past K/V, potentially creating a bandwidth bottleneck.
+Cache occupancy grows with context and concurrent requests. Think of one token's K/V as having a **lifetime**: computed once, kept resident, then read by later queries. The figure tracks that residency—not memory bandwidth.
 
 So what does one additional token **save in computation** while it remains **resident in memory**?
 
@@ -79,9 +79,9 @@ The focused question is: **how much redundant work can we avoid by keeping K/V i
 
 ## 6. What did we actually buy?
 
-KV Cache saves repeated computation, but K/V vectors persist in GPU memory—and each new query still needs to read them. Our T4 experiment measures time saved and bytes retained, not memory bandwidth.
+KV Cache computes each token's K/V once, but later queries repeatedly read those vectors from GPU memory. Our T4 experiment shows faster generation alongside growing cache storage; it does not measure memory bandwidth.
 
-**So where does the bottleneck move?** If the past no longer needs to be recomputed but still has to be read at every step, **when might memory bandwidth, rather than arithmetic, become the limit on generating the next token?**
+**One question remains:** If remembering the past saves computation, **could repeatedly reading that memory eventually become the dominant cost of generating the next token?**
 
 ## References
 
