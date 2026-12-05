@@ -96,7 +96,7 @@ footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1p
 <p>Stored results occupy memory. Approximately:</p>
 <div class="math math-display"><math display="block" aria-label="M sub K V equals two times batch size, layers, tokens, K V heads, head dimension, and bytes per value"><msub><mi>M</mi><mrow><mi>K</mi><mi>V</mi></mrow></msub><mo>=</mo><mn>2</mn><mi>B</mi><mi>L</mi><mi>N</mi><msub><mi>H</mi><mrow><mi>K</mi><mi>V</mi></mrow></msub><msub><mi>d</mi><mi>h</mi></msub><mi>s</mi><mspace width="1em"/><mtext>bytes</mtext></math></div>
 <p>Here B is batch size, L layers, N stored positions, H<sub>KV</sub> KV heads, d<sub>h</sub> head width, and s bytes/value; 2 counts K and V.</p>
-<p>Cache occupancy grows with context and concurrent requests. Each decode step must also <strong>read</strong> past K/V, potentially creating a bandwidth bottleneck.</p>
+<p>Cache occupancy grows with context and concurrent requests. Think of one token's K/V as having a <strong>lifetime</strong>: computed once, kept resident, then read by later queries. The figure tracks that residency—not memory bandwidth.</p>
 <p>So what does one additional token <strong>save in computation</strong> while it remains <strong>resident in memory</strong>?</p>
 <section aria-labelledby="kvs-rent-title" class="kvs-wide" id="kvs-rent">
 <div class="kvs-shell">
@@ -199,8 +199,8 @@ footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1p
 </div>
 <p><strong>What we observed:</strong> At 8 predictions, caching gave a <strong>1.23× speedup</strong> while retaining <strong>0.527 MiB</strong> of K/V. At 64 predictions, it was <strong>1.78× faster</strong> (275.73 → 154.70 ms), with <strong>0.746 MiB</strong> retained. The same weights and forced tokens isolate the caching mechanism. This does <strong>not</strong> demonstrate a memory-bandwidth bottleneck.</p>
 <h2 id="section-6">6. What did we actually buy?</h2>
-<p>KV Cache saves repeated computation, but the saved K/V vectors persist in GPU memory—and each new query still needs to read them. Our T4 experiment measures the time saved and bytes retained, not memory bandwidth.</p>
-<p><strong>So where does the bottleneck move?</strong> If the past no longer needs to be recomputed but still has to be read at every step, <strong>when might memory bandwidth, rather than arithmetic, become the limit on generating the next token?</strong></p>
+<p>KV Cache computes each token's K/V once, but later queries repeatedly read those vectors from GPU memory. Our T4 experiment shows faster generation alongside growing cache storage; it does not measure memory bandwidth.</p>
+<p><strong>One question remains:</strong> If remembering the past saves computation, <strong>could repeatedly reading that memory eventually become the dominant cost of generating the next token?</strong></p>
 <h2 id="references">References</h2>
 <ol>
 <li>Namhoon Lee. <em>Principles of Deep Learning: Transformers</em>, POSTECH, Fall 2026, slides 8, 15, 35, 38–40, and 50.</li>
