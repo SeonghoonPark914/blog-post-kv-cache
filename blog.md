@@ -73,9 +73,9 @@ The focused question is: **how much redundant work can we avoid by keeping K/V i
 
 ## 6. What did we actually buy?
 
-Think back to the cache files on a crowded laptop. They save work by occupying space that could serve something else. KV Cache makes the same bargain inside a GPU. Our T4 results show why it helps: a growing continuation can reuse past K/V instead of recomputing them. But that history also stays resident, grows token by token, and must be read again.
+**The answer to our opening question: KV Cache is not free compression.** Like the cache files on a laptop, it keeps reusable information instead of doing the same work again. In our T4 experiment, storing the 128-token prompt already cost **0.500 MiB**; after 64 predictions, **0.746 MiB** of K/V remained, while generation finished **121.02 ms faster**. Longer continuations made reuse more valuable, but they also kept more data in memory.
 
-We measured the benefit and storage footprint for one short sequence—not for much longer contexts or crowded GPUs. **So when does remembering stop paying off?** Could repeatedly reading an expanding cache eventually limit the speedup gained from avoiding recomputation?
+We changed only the *output length*, not the prompt. **What if the history itself were much longer?** A longer prompt means more computation to avoid—but also more K/V to store and read each step. **Would the same speed–memory trade hold if we lengthened the prompt instead of the answer?**
 
 ## References
 
