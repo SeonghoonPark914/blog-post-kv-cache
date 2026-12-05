@@ -1,10 +1,8 @@
 # The KV Cache Paradox: Trading Memory for Speed
 
-*How LLMs avoid redundant computation—and why memory becomes the next bottleneck.*
+*How remembering past tokens speeds decoding—and what that memory costs.*
 
-Since the 2017 Transformer, increasingly capable AI models have become everyday tools—but their hardware costs have grown. Sam Altman observed that “the cost of AI will converge to the cost of energy.” That trade-off motivated my choice of **KV Cache** from *Principles of Deep Learning*: faster generation through stored K/V, at a memory cost. **When is that trade worthwhile?**
-
-Source: [OpenAI, *Electrons Are Destiny* (2025)](https://cdn.openai.com/global-affairs/openai-us-infrastructure-blueprint-sep-2025.pdf), quoting Sam Altman.
+Ever deleted **cache files** to free laptop storage? Why save something only to delete it later? A cache keeps reusable results to avoid repeated work. An LLM's **KV Cache** works similarly—but stores attention keys and values in GPU memory, not files. In *Principles of Deep Learning*, we learned how it speeds decoding and how GQA shrinks its footprint. **Is that free compression, or have we simply moved the cost?**
 
 ## 1. Why does the past get recomputed?
 
@@ -73,15 +71,15 @@ Interactive Explorer: Change layers, KV heads, precision and sequence length to 
 
 **GPU Experiment — latency versus retained K/V memory.** A companion [Colab GPU experiment](https://colab.research.google.com/github/SeonghoonPark914/blog-post-kv-cache/blob/main/KV_Cache_GPU_Experiment.ipynb) holds architecture, model weights, prompt, and continuation fixed while varying the number of generated predictions. It records synchronized CUDA latency and persistent K/V bytes, then exports `gpu_benchmark.json`.
 
-**Measured on Tesla T4 (FP16; 4 layers, width 256, batch 1, prompt 128):** At 8 predictions, caching gave a **1.23× speedup**, retaining **0.527 MiB** of K/V. At 64 predictions, it was **1.78× faster** (275.73 → 154.70 ms), with **0.746 MiB** retained. Both series come from the uploaded [GPU measurements](gpu_benchmark.json). They demonstrate savings and memory cost, **not** a measured memory-bandwidth bottleneck.
+**Measured on Tesla T4 (FP16; 4 layers, width 256, batch 1, prompt 128):** At 8 predictions, caching saved **4.36 ms** while retaining **0.527 MiB** of K/V; at 64, it saved **121.02 ms** (275.73 → 154.70 ms) with **0.746 MiB**. The prompt accounts for 0.5 MiB; each additional cached token adds 4 KiB in this toy model. Both graphs use the [GPU measurements](gpu_benchmark.json). This experiment does **not** test memory pressure or eviction.
 
 The focused question is: **how much redundant work can we avoid by keeping K/V in memory?** The toy model uses forced continuation tokens to compare computations rather than generated language quality.
 
 ## 6. What did we actually buy?
 
-KV Cache computes each token's K/V once, but later queries repeatedly read those vectors from GPU memory. Our T4 experiment shows faster generation alongside growing cache storage; it does not measure memory bandwidth.
+Remember those cache files? Deleting them frees space but may require work later. Similarly, an LLM retains K/V for future queries. Our T4 experiment measures the benefit for one sequence, not the trade-off under memory pressure.
 
-**One question remains:** If remembering the past saves computation, **could repeatedly reading that memory eventually become the dominant cost of generating the next token?**
+**When is remembering worth its rent?** If GPU memory runs short, **could evicting some K/V and recomputing it later ever outperform caching everything?**
 
 ## References
 
@@ -90,4 +88,3 @@ KV Cache computes each token's K/V once, but later queries repeatedly read those
 3. Noam Shazeer (2019). [Fast Transformer Decoding: One Write-Head is All You Need](https://arxiv.org/abs/1911.02150).
 4. Zirui Liu et al. (2024). [KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache](https://proceedings.mlr.press/v235/liu24bz.html). ICML.
 5. Woosuk Kwon et al. (2023). [Efficient Memory Management for Large Language Model Serving with PagedAttention](https://doi.org/10.1145/3600006.3613165). SOSP 2023.
-6. OpenAI (2025). [Electrons Are Destiny](https://cdn.openai.com/global-affairs/openai-us-infrastructure-blueprint-sep-2025.pdf), quoting Sam Altman: “The cost of AI will converge to the cost of energy.”
