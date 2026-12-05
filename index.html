@@ -15,11 +15,11 @@ footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1p
 <p>A causal Transformer maps each token to a query (Q), key (K), and value (V). The newest query compares itself with past keys and mixes their values:</p>
 <div class="math math-display"><math display="block" aria-label="y sub t equals softmax of q sub t times K up to t transpose divided by square root of d sub k, multiplied by V up to t"><msub><mi>y</mi><mi>t</mi></msub><mo>=</mo><mrow><mi mathvariant="normal">softmax</mi><mo>(</mo><mfrac><mrow><msub><mi>q</mi><mi>t</mi></msub><msup><msub><mi>K</mi><mrow><mo>≤</mo><mi>t</mi></mrow></msub><mo>⊤</mo></msup></mrow><msqrt><msub><mi>d</mi><mi>k</mi></msub></msqrt></mfrac><mo>)</mo></mrow><msub><mi>V</mi><mrow><mo>≤</mo><mi>t</mi></mrow></msub></math></div>
 <p>Causal masking prevents past positions from seeing the future. Their K/V vectors therefore remain valid when a token is appended. A naïve decoder nevertheless reruns the entire prefix.</p>
-<p>Generating “The cat sat on” repeatedly processes overlapping prefixes. Could we reuse what is unchanged?</p>
+<p>Generating “The cat sat on” repeats earlier work. Could we reuse it?</p>
 <h2 id="section-2">2. Cache the keys and values, not the whole past</h2>
 <p><strong>KV Cache</strong> retains K/V vectors <strong>at every layer</strong>. After prompt <em>prefill</em>, each decode step processes only the next input token, appends its K/V, and attends to stored K/V.</p>
 <p>It avoids repeated token processing—not attention over past tokens, and not by storing attention matrices.</p>
-<p><strong>Figure 1:</strong> Trace input, GPU computation, HBM reads, and layer-wise K/V writes. The cached path finishes first and waits for the full-prefix path.</p>
+<p><strong>Figure 1:</strong> Follow GPU computation and cached K/V reads and writes.</p>
 <section aria-labelledby="kvc-title" class="kvc-wide" id="kvc-circuit">
 <div class="kvc-shell">
 <header class="kvc-topline">
@@ -96,8 +96,7 @@ footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1p
 <p>Stored results occupy memory. Approximately:</p>
 <div class="math math-display"><math display="block" aria-label="M sub K V equals two times batch size, layers, tokens, K V heads, head dimension, and bytes per value"><msub><mi>M</mi><mrow><mi>K</mi><mi>V</mi></mrow></msub><mo>=</mo><mn>2</mn><mi>B</mi><mi>L</mi><mi>N</mi><msub><mi>H</mi><mrow><mi>K</mi><mi>V</mi></mrow></msub><msub><mi>d</mi><mi>h</mi></msub><mi>s</mi><mspace width="1em"/><mtext>bytes</mtext></math></div>
 <p>Here B is batch size, L layers, N stored positions, H<sub>KV</sub> KV heads, d<sub>h</sub> head width, and s bytes/value; 2 counts K and V.</p>
-<p>Cache occupancy grows with context and concurrent requests. Think of one token's K/V as having a <strong>lifetime</strong>: computed once, kept resident, then read by later queries. The figure tracks that residency—not memory bandwidth.</p>
-<p>So what does one additional token <strong>save in computation</strong> while it remains <strong>resident in memory</strong>?</p>
+<p>A cached token's K/V is computed once, kept resident, and read by later queries. Figure 2 tracks this <strong>memory lifetime</strong>, not bandwidth.</p>
 <section aria-labelledby="kvs-rent-title" class="kvs-wide" id="kvs-rent">
 <div class="kvs-shell">
 <span class="kvs-eyebrow">Figure 2 · Thought experiment</span>
@@ -130,9 +129,9 @@ footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1p
 </div>
 </section>
 <h2 id="section-4">4. Can we remember less?</h2>
-<p>The lecture's <strong>MHA → GQA → MQA</strong> progression reduces KV head count. With four query heads, GQA can share two KV heads; MQA uses one. Holding other dimensions fixed, one instead of four KV heads quarters raw cache storage. Unlike a runtime toggle, this changes the model architecture.</p>
-<p>Beyond lecture, <strong>KV quantization</strong> reduces bytes per stored value. For example, INT8 K/V with FP32 scales saves space but adds rounding error and dequantization work. Our GPU experiment compares only no cache and FP16 cache; it does not test INT8 or reproduce methods such as <a href="https://proceedings.mlr.press/v235/liu24bz.html">KIVI</a>.</p>
-<p><strong>GQA changes how many KV vectors exist; quantization changes how each is represented.</strong></p>
+<p>With four query heads, the lecture's <strong>MHA → GQA → MQA</strong> progression uses four, two, or one KV head. MQA can quarter raw KV storage, but changes the model architecture.</p>
+<p><strong>KV quantization</strong> reduces bytes per value (e.g., INT8 instead of FP16), with scaling and numerical overhead. Our GPU experiment compares no cache against FP16 cache; it tests neither GQA nor INT8 methods such as <a href="https://proceedings.mlr.press/v235/liu24bz.html">KIVI</a>.</p>
+<p><strong>Head sharing reduces vectors; quantization reduces bytes per vector.</strong></p>
 <p><img alt="Colab storyboard: MHA and GQA head layout, the prompt, decoding, and cache storage" src="KV_Cache_Blog_Style_Preview.svg"/></p>
 <p>Figure 3. Structural comparison (not a speed measurement).</p>
 <h2 id="section-5">5. Test the trade-off yourself</h2>
@@ -197,10 +196,10 @@ footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1p
 </div>
 <p class="lab-caveat" id="gpu-details"></p>
 </div>
-<p><strong>The measured trade:</strong> At 8 predictions, caching saved <strong>4.36 ms</strong> while retaining <strong>0.527 MiB</strong> of K/V; at 64, it saved <strong>121.02 ms</strong> (275.73 → 154.70 ms) with <strong>0.746 MiB</strong>. Of that, the 128-token prompt accounts for 0.5 MiB; every additional cached token adds 4 KiB in this toy model. We measured latency and storage, <strong>not</strong> memory pressure or eviction.</p>
+<p><strong>What changes as generation grows?</strong> The 128-token prompt alone occupies <strong>0.500 MiB</strong> of K/V. From 8 to 64 predictions, <strong>time saved</strong> rose from <strong>4.36 to 121.02 ms</strong>, while <strong>retained cache</strong> grew from <strong>0.527 to 0.746 MiB</strong> (4 KiB per stored token). Reusing history becomes more beneficial over a longer continuation. But time saved covers a <em>whole response</em>; retained memory is a <em>snapshot</em>. This test did <strong>not</strong> measure bandwidth limits or memory pressure.</p>
 <h2 id="section-6">6. What did we actually buy?</h2>
-<p>Like cache files on a laptop, stored K/V saves work while occupying memory. On our T4, caching 64 predictions saved <strong>121.02 ms</strong> but retained <strong>0.746 MiB</strong> of K/V. We did not test long-context memory pressure or memory bandwidth.</p>
-<p><strong>When is remembering worth its cost?</strong> As more past tokens accumulate, <strong>could storing and repeatedly reading them eventually outweigh the computation KV Cache saves?</strong></p>
+<p>Think back to the cache files on a crowded laptop. They save work by occupying space that could serve something else. KV Cache makes the same bargain inside a GPU. Our T4 results show why it helps: a growing continuation can reuse past K/V instead of recomputing them. But that history also stays resident, grows token by token, and must be read again.</p>
+<p>We measured the benefit and storage footprint for one short sequence—not for much longer contexts or crowded GPUs. <strong>So when does remembering stop paying off?</strong> Could repeatedly reading an expanding cache eventually limit the speedup gained from avoiding recomputation?</p>
 <h2 id="references">References</h2>
 <ol>
 <li>Namhoon Lee. <em>Principles of Deep Learning: Transformers</em>, POSTECH, Fall 2026, slides 8, 15, 35, 38–40, and 50.</li>
