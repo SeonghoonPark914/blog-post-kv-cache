@@ -16,7 +16,7 @@ $$
 
 Causal masking prevents past positions from seeing the future. Their K/V vectors therefore remain valid when a token is appended. A naïve decoder nevertheless reruns the entire prefix.
 
-Generating “The cat sat on” repeatedly processes overlapping prefixes. Could we reuse what is unchanged?
+Generating “The cat sat on” repeats earlier work. Could we reuse it?
 
 ## 2. Cache the keys and values, not the whole past
 
@@ -24,7 +24,7 @@ Generating “The cat sat on” repeatedly processes overlapping prefixes. Could
 
 It avoids repeated token processing—not attention over past tokens, and not by storing attention matrices.
 
-**Figure 1:** Trace input, GPU computation, HBM reads, and layer-wise K/V writes. The cached path finishes first and waits for the full-prefix path.
+**Figure 1:** Follow GPU computation and cached K/V reads and writes.
 
 Interactive Figure 1: SVG animation contrasts prefix recomputation with cached K/V reads and writes.
 
@@ -47,19 +47,17 @@ $$
 
 Here B is batch size, L layers, N stored positions, HKV KV heads, dh head width, and s bytes/value; 2 counts K and V.
 
-Cache occupancy grows with context and concurrent requests. Think of one token's K/V as having a **lifetime**: computed once, kept resident, then read by later queries. The figure tracks that residency—not memory bandwidth.
-
-So what does one additional token **save in computation** while it remains **resident in memory**?
+A cached token's K/V is computed once, kept resident, and read by later queries. Figure 2 tracks this **memory lifetime**, not bandwidth.
 
 Interactive Figure 2: Abstract saved-work units versus K/V memory residency, measured in slot-steps.
 
 ## 4. Can we remember less?
 
-The lecture's **MHA → GQA → MQA** progression reduces KV head count. With four query heads, GQA can share two KV heads; MQA uses one. Holding other dimensions fixed, one instead of four KV heads quarters raw cache storage. Unlike a runtime toggle, this changes the model architecture.
+With four query heads, the lecture's **MHA → GQA → MQA** progression uses four, two, or one KV head. MQA can quarter raw KV storage, but changes the model architecture.
 
-Beyond lecture, **KV quantization** reduces bytes per stored value. For example, INT8 K/V with FP32 scales saves space but adds rounding error and dequantization work. Our GPU experiment compares only no cache and FP16 cache; it does not test INT8 or reproduce methods such as [KIVI](https://proceedings.mlr.press/v235/liu24bz.html).
+**KV quantization** reduces bytes per value (e.g., INT8 instead of FP16), with scaling and numerical overhead. Our GPU experiment compares no cache against FP16 cache; it tests neither GQA nor INT8 methods such as [KIVI](https://proceedings.mlr.press/v235/liu24bz.html).
 
-**GQA changes how many KV vectors exist; quantization changes how each is represented.**
+**Head sharing reduces vectors; quantization reduces bytes per vector.**
 
 ![Colab storyboard: MHA and GQA head layout, the prompt, decoding, and cache storage](KV_Cache_Blog_Style_Preview.svg)
 
@@ -73,15 +71,15 @@ Interactive Explorer: Change layers, KV heads, precision and sequence length to 
 
 **GPU Experiment — latency versus retained K/V memory.** A companion [Colab GPU experiment](https://colab.research.google.com/github/SeonghoonPark914/blog-post-kv-cache/blob/main/KV_Cache_GPU_Experiment.ipynb) holds architecture, model weights, prompt, and continuation fixed while varying the number of generated predictions. It records synchronized CUDA latency and persistent K/V bytes, then exports `gpu_benchmark.json`.
 
-**Measured on Tesla T4 (FP16; 4 layers, width 256, batch 1, prompt 128):** At 8 predictions, caching saved **4.36 ms** while retaining **0.527 MiB** of K/V; at 64, it saved **121.02 ms** (275.73 → 154.70 ms) with **0.746 MiB**. The prompt accounts for 0.5 MiB; each additional cached token adds 4 KiB in this toy model. Both graphs use the [GPU measurements](gpu_benchmark.json). This experiment does **not** test memory pressure or eviction.
+**Measured on Tesla T4 (FP16; 4 layers, width 256, batch 1, prompt 128):** The prompt alone occupies **0.500 MiB** of K/V. From 8 to 64 predictions, **time saved** increased from **4.36 to 121.02 ms**, while **retained cache** rose from **0.527 to 0.746 MiB** (4 KiB per stored token). Reusing history becomes more beneficial over longer continuations. Time saved covers a **whole response**; retained memory is a **snapshot**, not a comparable time cost. Both graphs use [GPU measurements](gpu_benchmark.json). This experiment does **not** test memory pressure or bandwidth limits.
 
 The focused question is: **how much redundant work can we avoid by keeping K/V in memory?** The toy model uses forced continuation tokens to compare computations rather than generated language quality.
 
 ## 6. What did we actually buy?
 
-Like cache files on a laptop, stored K/V saves work while occupying memory. On our T4, caching 64 predictions saved **121.02 ms** but retained **0.746 MiB** of K/V. We did not test long-context memory pressure or memory bandwidth.
+Think back to the cache files on a crowded laptop. They save work by occupying space that could serve something else. KV Cache makes the same bargain inside a GPU. Our T4 results show why it helps: a growing continuation can reuse past K/V instead of recomputing them. But that history also stays resident, grows token by token, and must be read again.
 
-**When is remembering worth its cost?** As more past tokens accumulate, **could storing and repeatedly reading them eventually outweigh the computation KV Cache saves?**
+We measured the benefit and storage footprint for one short sequence—not for much longer contexts or crowded GPUs. **So when does remembering stop paying off?** Could repeatedly reading an expanding cache eventually limit the speedup gained from avoiding recomputation?
 
 ## References
 
