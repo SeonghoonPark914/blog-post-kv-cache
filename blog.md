@@ -32,8 +32,8 @@ The lecture compares per-step compute for width *D* and context length *N*:
 
 | Decode strategy | Approximate computation per new token |
 | --- | --- |
-| Rerun the full prefix | \(O(ND^2 + N^2D)\) |
-| Reuse a KV cache | \(O(D^2 + ND)\) |
+| Rerun the full prefix | $O(ND^2 + N^2D)$ |
+| Reuse a KV cache | $O(D^2 + ND)$ |
 
 Less arithmetic does not guarantee proportional latency savings; memory traffic and implementation matter.
 
