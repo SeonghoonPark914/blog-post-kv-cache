@@ -57,11 +57,7 @@ With four query heads, the lecture's **MHA → GQA → MQA** progression uses fo
 
 **KV quantization** reduces bytes per value (e.g., INT8 instead of FP16), with scaling and numerical overhead. Our GPU experiment compares no cache against FP16 cache; it tests neither GQA nor INT8 methods such as [KIVI](https://proceedings.mlr.press/v235/liu24bz.html).
 
-**Head sharing reduces vectors; quantization reduces bytes per vector.**
-
-![Colab storyboard: MHA and GQA head layout, the prompt, decoding, and cache storage](KV_Cache_Blog_Style_Preview.svg)
-
-Figure 3. Structural comparison (not a speed measurement).
+**Head sharing reduces vectors; quantization reduces bytes per vector.** Try changing the KV head count in the interactive explorer below.
 
 ## 5. Test the trade-off yourself
 
