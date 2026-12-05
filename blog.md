@@ -2,7 +2,9 @@
 
 *How remembering past tokens speeds decoding—and what that memory costs.*
 
-Ever deleted **cache files** to free laptop storage? Why save something only to delete it later? A cache keeps reusable results to avoid repeated work. An LLM's **KV Cache** works similarly—but stores attention keys and values in GPU memory, not files. In *Principles of Deep Learning*, we learned how it speeds decoding and how GQA shrinks its footprint. **Is that free compression, or have we simply moved the cost?**
+Ever deleted **cache files** to free laptop storage? A cache saves work, but occupies space. Sam Altman observed that “the cost of AI will converge to the cost of energy.” In *Principles of Deep Learning*, we studied **KV Cache**: an LLM stores past attention keys and values in GPU memory to avoid recomputation, while GQA can shrink that storage. **Is this a free shortcut—or a trade of computation for memory?**
+
+Source: [OpenAI, *Electrons Are Destiny* (2025)](https://cdn.openai.com/global-affairs/openai-us-infrastructure-blueprint-sep-2025.pdf), quoting Sam Altman.
 
 ## 1. Why does the past get recomputed?
 
@@ -77,9 +79,9 @@ The focused question is: **how much redundant work can we avoid by keeping K/V i
 
 ## 6. What did we actually buy?
 
-Remember those cache files? Deleting them frees space but may require work later. Similarly, an LLM retains K/V for future queries. Our T4 experiment measures the benefit for one sequence, not the trade-off under memory pressure.
+Like cache files on a laptop, stored K/V saves work while occupying memory. On our T4, caching 64 predictions saved **121.02 ms** but retained **0.746 MiB** of K/V. We did not test long-context memory pressure or memory bandwidth.
 
-**When is remembering worth its rent?** If GPU memory runs short, **could evicting some K/V and recomputing it later ever outperform caching everything?**
+**When is remembering worth its cost?** As more past tokens accumulate, **could storing and repeatedly reading them eventually outweigh the computation KV Cache saves?**
 
 ## References
 
@@ -88,3 +90,4 @@ Remember those cache files? Deleting them frees space but may require work later
 3. Noam Shazeer (2019). [Fast Transformer Decoding: One Write-Head is All You Need](https://arxiv.org/abs/1911.02150).
 4. Zirui Liu et al. (2024). [KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache](https://proceedings.mlr.press/v235/liu24bz.html). ICML.
 5. Woosuk Kwon et al. (2023). [Efficient Memory Management for Large Language Model Serving with PagedAttention](https://doi.org/10.1145/3600006.3613165). SOSP 2023.
+6. OpenAI (2025). [Electrons Are Destiny](https://cdn.openai.com/global-affairs/openai-us-infrastructure-blueprint-sep-2025.pdf), quoting Sam Altman: “The cost of AI will converge to the cost of energy.”
