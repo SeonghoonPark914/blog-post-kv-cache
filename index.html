@@ -131,23 +131,25 @@ footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1p
 <h2 id="section-4">4. Can we remember less?</h2>
 <p><strong>Why does shrinking matter?</strong> The lecture's final slide gives a real example: LLaMA 2 70B has 80 layers, 64 query heads, but only 8 KV heads. At 4,096 tokens, sharing reduces its FP16 KV cache from roughly <strong>10.7 GB to 1.3 GB</strong>—an eightfold saving. Without sharing, a batch of 16 contexts would need more cache memory than the model's 140 GB of weights.</p>
 <p><strong>GQA</strong> shares K/V across query heads; <strong>MQA</strong> shares a single KV head. <strong>Quantization</strong> instead stores each value with fewer bits, at some precision and processing cost. Our GPU experiment measures only no cache versus FP16 cache. Explore head sharing below.</p>
-<h2 id="section-5">5. Test the trade-off yourself</h2>
-<p>Explore the architecture, head sharing, precision, and theoretical cache size here. The accompanying Colab notebook measures actual PyTorch decoding.</p>
+<h2 id="section-5">5. From one response to many</h2>
+<p>First estimate KV storage across active requests. Then compare measured single-request GPU timing. Only the storage scaling—not serving throughput—is modeled for multiple requests.</p>
 <section aria-labelledby="play-title" class="interactive-block" id="playground">
 <div class="lab-header"><span class="lab-dot"></span><span>LIVE THEORY EXPLORER</span><span class="lab-tag">config-aware sketch + KV-size formula</span></div>
-<h3 id="play-title">How large is the cache?</h3>
-<p class="lab-lede">Change architecture settings to update the diagram and theoretical KV storage; measure latency in Colab.</p>
+<h3 id="play-title">How much KV memory do active requests need?</h3>
+<p class="lab-lede">Change context, active requests, head sharing, or precision to estimate KV storage—not serving speed.</p>
 <div class="lab-cols">
 <div class="controls">
 <label for="context-slider">Sequence length <output id="context-value">256 tokens</output></label>
 <input id="context-slider" max="2048" min="32" step="32" type="range" value="256"/>
+<label for="batch-select">Simultaneous contexts (B)</label>
+<select id="batch-select"><option value="1">1 request</option><option value="4">4 requests</option><option value="16">16 requests</option></select>
 <label for="layers-select">Transformer layers</label>
 <select id="layers-select"><option value="2">2 (toy model)</option><option value="12">12</option><option value="32">32</option></select>
 <label for="kv-select">KV heads (4 query heads)</label>
 <select id="kv-select"><option value="4">4 — MHA</option><option selected="" value="2">2 — GQA</option><option value="1">1 — MQA</option></select>
 <label for="precision-select">Cache precision</label>
 <select id="precision-select"><option value="16">FP16</option><option value="8">INT8 + FP32 scales</option></select>
-<div class="lab-hint">Try 4 → 1 KV heads, then FP16 → INT8.</div>
+<div class="lab-hint">Try 1 → 16 requests, then 4 → 1 KV heads.</div>
 </div>
 <div class="lab-side">
 <div aria-live="polite" class="lab-visual">
@@ -166,8 +168,8 @@ footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1p
 <div class="viz-caption" id="viz-caption">Grouped-query attention lets multiple query heads share the same KV head.</div>
 </div>
 <div aria-live="polite" class="lab-results">
-<p class="meta-label">Estimated persistent K/V data</p>
-<div class="memory-result"><strong id="cache-kib">—</strong><span>KiB</span></div>
+<p class="meta-label">Estimated K/V across active requests</p>
+<div class="memory-result"><strong id="cache-kib">—</strong><span id="cache-unit">KiB</span></div>
 <div class="meter-row"><span>Baseline · MHA FP16</span><span id="baseline-kib">—</span></div>
 <div class="meter"><div class="bar baseline" style="width:100%"></div></div>
 <div class="meter-row"><span>Selected configuration</span><span id="selected-kib">—</span></div>
@@ -176,16 +178,16 @@ footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1p
 </div>
 </div>
 </div>
-<p class="lab-caveat">B=1, width=128, 4 query heads, head size=32; INT8 includes FP32 scales. Not total GPU memory.</p>
+<p class="lab-caveat">B is selected above; width=128, 4 query heads, head size=32. Equal context lengths; cache bytes only. INT8 includes FP32 scales.</p>
 <div class="lab-actions">
 <a class="action primary" download="" href="https://colab.research.google.com/github/SeonghoonPark914/blog-post-kv-cache/blob/main/KV_Cache_GPU_Experiment.ipynb" target="_blank" rel="noopener noreferrer">Run GPU experiment in Colab</a>
 <a class="action secondary" href="KV_Cache_GPU_Experiment.ipynb" download>Download GPU notebook</a>
 </div>
-<p class="lab-caveat">Reproduce the published measurements with a CUDA GPU.</p>
+<p class="lab-caveat">The CUDA experiment below is for one request (B=1), not multiple concurrent requests.</p>
 </section>
 <div class="gpu-results" id="gpu-results">
-<h3>GPU experiment · speed versus memory</h3>
-<p><strong>What does caching buy, and what does it occupy?</strong> Holding FP16 weights, prompt, and forced tokens fixed, we measure time saved alongside persistent K/V storage as output grows.</p>
+<h3>T4 GPU experiment · one request (B=1)</h3>
+<p>With the same FP16 weights, 128-token prompt, and forced tokens, we compare latency and retained K/V as the generated response grows.</p>
 <p id="gpu-status" role="status">Loading verified Tesla T4 measurements…</p>
 <div id="gpu-charts" class="gpu-charts" hidden>
 <figure><svg id="gpu-latency" viewBox="0 0 480 280" role="img" aria-label="GPU latency measurements"></svg><figcaption>Total latency: prefill + decode.</figcaption></figure>
@@ -193,10 +195,10 @@ footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1p
 </div>
 <p class="lab-caveat" id="gpu-details"></p>
 </div>
-<p><strong>What changes as generation grows?</strong> The 128-token prompt alone occupies <strong>0.500 MiB</strong> of K/V. From 8 to 64 predictions, <strong>time saved</strong> rose from <strong>4.36 to 121.02 ms</strong>, while <strong>retained cache</strong> grew from <strong>0.527 to 0.746 MiB</strong> (4 KiB per stored token). Reusing history becomes more beneficial over a longer continuation. But time saved covers a <em>whole response</em>; retained memory is a <em>snapshot</em>. This test did <strong>not</strong> measure bandwidth limits or memory pressure.</p>
+<p><strong>What did we establish?</strong> For one request, extending generation from 8 to 64 predictions raised <strong>time saved</strong> from <strong>4.36 to 121.02 ms</strong>, while retained K/V rose from <strong>0.527 to 0.746 MiB</strong>. This measures latency benefits—not serving capacity. <strong>Theoretical bridge:</strong> equal-length requests multiply cache memory by B. The lecture's 4,096-token LLaMA 2 example implies about <strong>21 GB</strong> for 16 GQA requests, versus <strong>172 GB</strong> without head sharing. We did <strong>not</strong> measure multi-request throughput.</p>
 <h2 id="section-6">6. What did we actually buy?</h2>
-<p><strong>KV Cache is not free compression: it trades recomputation for memory.</strong> Our T4 experiment shows that trade for one small sequence. The lecture's LLaMA 2 example reveals why it matters at scale: with long contexts and many requests, cached K/V can rival or exceed the memory occupied by model weights. GQA makes that trade more affordable by storing fewer KV heads, not by eliminating the cost.</p>
-<p>We measured <em>speed per response</em>, but the lecture points to another constraint: <em>memory per active request</em>. <strong>So what should efficient LLM inference optimize—faster generation for one conversation, or enough cache space to serve many at once?</strong></p>
+<p><strong>KV Cache is not free compression: it saves recomputation by reserving memory for each conversation.</strong> Our T4 measurements demonstrate faster decoding for one request. The lecture's LLaMA 2 example shows the consequence at scale: each additional active context brings its own K/V history. GQA shrinks that footprint, but cannot remove it.</p>
+<p><strong>Our unanswered question is about concurrency:</strong> How many conversations can share a GPU before their accumulated K/V limits throughput? The present experiment cannot answer that; it would require varying the number of active requests and measuring both total throughput and memory usage.</p>
 <h2 id="references">References</h2>
 <ol>
 <li>Namhoon Lee. <em>Principles of Deep Learning: Transformers</em>, POSTECH, Fall 2026, slides 8, 15, 35, 38–40, and 50.</li>
@@ -207,21 +209,21 @@ footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1p
 </article><footer>Made as an educational visualization and reproducible PyTorch experiment. No benchmark results are fabricated.</footer><script>
 /* Section 5 — Live KV Cache Architecture Explorer
  * Educational diagrams and storage estimates (not simulated GPU timings).
- * Four query heads, head dimension 32, batch size 1; INT8 includes FP32 scales.
+ * Four query heads, head dimension 32; selectable B=1/4/16; INT8 includes FP32 scales.
  */
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
   const context = $('context-slider');
+  const batch = $('batch-select');
   const layers = $('layers-select');
   const kvHeads = $('kv-select');
   const precision = $('precision-select');
   const canvas = $('lab-config-svg');
-  if (![context, layers, kvHeads, precision, canvas].every(Boolean)) return;
+  if (![context, batch, layers, kvHeads, precision, canvas].every(Boolean)) return;
 
   const QUERY_HEADS = 4;
   const HEAD_DIM = 32;
-  const BATCH = 1;
 
   function fmtKiB(value) {
     return value >= 1024 ? (value / 1024).toFixed(2) + ' MiB' : value.toFixed(1) + ' KiB';
@@ -315,13 +317,14 @@ footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1p
   }
   function update() {
     const T = Number(context.value);
+    const B = Number(batch.value);
     const L = Number(layers.value);
     const H = Number(kvHeads.value);
     const bits = Number(precision.value);
     const mode = H === 4 ? 'MHA' : H === 2 ? 'GQA' : 'MQA';
-    const selectedBytes = 2*BATCH*L*T*H*HEAD_DIM*(bits/8) +
-      (bits === 8 ? 2*BATCH*L*T*H*4 : 0);
-    const baselineBytes = 2*BATCH*L*T*QUERY_HEADS*HEAD_DIM*2;
+    const selectedBytes = 2*B*L*T*H*HEAD_DIM*(bits/8) +
+      (bits === 8 ? 2*B*L*T*H*4 : 0);
+    const baselineBytes = 2*B*L*T*QUERY_HEADS*HEAD_DIM*2;
     const ratio = selectedBytes/baselineBytes;
     const caption = H === 4
       ? 'MHA: every query head has its own KV head.'
@@ -333,7 +336,10 @@ footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1p
       : 'INT8 uses smaller K/V tensors plus FP32 scales; values may have quantization error.';
 
     $('context-value').textContent = `${T} tokens`;
-    $('cache-kib').textContent = (selectedBytes/1024).toFixed(1);
+    const cacheKiB = selectedBytes/1024;
+    const large = cacheKiB >= 1024;
+    $('cache-kib').textContent = (large ? cacheKiB/1024 : cacheKiB).toFixed(large ? 2 : 1);
+    $('cache-unit').textContent = large ? 'MiB' : 'KiB';
     $('baseline-kib').textContent = fmtKiB(baselineBytes/1024);
     $('selected-kib').textContent = fmtKiB(selectedBytes/1024);
     $('selected-bar').style.width = `${(100*ratio).toFixed(2)}%`;
@@ -342,7 +348,7 @@ footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1p
     $('badge-layers').textContent = `${L} layers`;
     $('badge-heads').textContent = `${H} KV head${H > 1 ? 's' : ''}`;
     $('badge-precision').textContent = bits === 16 ? 'FP16' : 'INT8';
-    $('viz-caption').textContent = `${caption} ${precisionCaption}`;
+    $('viz-caption').textContent = `${caption} ${precisionCaption} Total cache scales with ${B} active context${B===1?'':'s'}.`;
 
     canvas.innerHTML = `
       <rect x="1" y="1" width="558" height="378" rx="15" fill="#fff" stroke="#dce6ee"/>
@@ -358,7 +364,7 @@ footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1p
       ${drawCacheTimeline(T, L, H)}
     `;
   }
-  for (const el of [context, layers, kvHeads, precision]) {
+  for (const el of [context, batch, layers, kvHeads, precision]) {
     el.addEventListener('input', update);
     el.addEventListener('change', update);
   }
