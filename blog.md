@@ -53,11 +53,9 @@ Interactive Figure 2: Abstract saved-work units versus K/V memory residency, mea
 
 ## 4. Can we remember less?
 
-With four query heads, the lecture's **MHA → GQA → MQA** progression uses four, two, or one KV head. MQA can quarter raw KV storage, but changes the model architecture.
+**Why does shrinking matter?** The lecture's final slide gives a real example: LLaMA 2 70B has 80 layers, 64 query heads, but only 8 KV heads. At 4,096 tokens, sharing reduces its FP16 KV cache from roughly **10.7 GB to 1.3 GB**—an eightfold saving. Without sharing, a batch of 16 contexts would need more cache memory than the model's 140 GB of weights.
 
-**KV quantization** reduces bytes per value (e.g., INT8 instead of FP16), with scaling and numerical overhead. Our GPU experiment compares no cache against FP16 cache; it tests neither GQA nor INT8 methods such as [KIVI](https://proceedings.mlr.press/v235/liu24bz.html).
-
-**Head sharing reduces vectors; quantization reduces bytes per vector.** Try changing the KV head count in the interactive explorer below.
+**GQA** shares K/V across query heads; **MQA** shares a single KV head. **Quantization** instead stores each value with fewer bits, at some precision and processing cost. Our GPU experiment measures only no cache versus FP16 cache. Explore head sharing below.
 
 ## 5. Test the trade-off yourself
 
@@ -73,9 +71,9 @@ The focused question is: **how much redundant work can we avoid by keeping K/V i
 
 ## 6. What did we actually buy?
 
-**The answer to our opening question: KV Cache is not free compression.** Like the cache files on a laptop, it keeps reusable information instead of doing the same work again. In our T4 experiment, storing the 128-token prompt already cost **0.500 MiB**; after 64 predictions, **0.746 MiB** of K/V remained, while generation finished **121.02 ms faster**. Longer continuations made reuse more valuable, but they also kept more data in memory.
+**KV Cache is not free compression: it trades recomputation for memory.** Our T4 experiment shows that trade for one small sequence. The lecture's LLaMA 2 example reveals why it matters at scale: with long contexts and many requests, cached K/V can rival or exceed the memory occupied by model weights. GQA makes that trade more affordable by storing fewer KV heads, not by eliminating the cost.
 
-We changed only the *output length*, not the prompt. **What if the history itself were much longer?** A longer prompt means more computation to avoid—but also more K/V to store and read each step. **Would the same speed–memory trade hold if we lengthened the prompt instead of the answer?**
+We measured *speed per response*, but the lecture points to another constraint: *memory per active request*. **So what should efficient LLM inference optimize—faster generation for one conversation, or enough cache space to serve many at once?**
 
 ## References
 
