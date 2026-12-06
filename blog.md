@@ -57,21 +57,21 @@ Interactive Figure 2: Abstract saved-work units versus K/V memory residency, mea
 
 **GQA** shares K/V across query heads; **MQA** shares a single KV head. **Quantization** instead stores each value with fewer bits, at some precision and processing cost. Our GPU experiment measures only no cache versus FP16 cache. Explore head sharing below.
 
-## 5. From one response to many
+## 5. Shrinking the cache across requests
 
-First estimate KV storage across active requests. Then compare measured single-request GPU timing. Only the storage scaling—not serving throughput—is modeled for multiple requests.
+Can GQA and MQA reduce KV storage as concurrent contexts increase? Explore the formula, then test on a GPU.
 
-Interactive Explorer: Change active requests (1, 4, 16), layers, KV heads, precision and sequence length to estimate total KV storage; this is a formula, not a serving benchmark.
+**Interactive Explorer:** Vary contexts (B=1,4,16) and KV heads (MHA/GQA/MQA). Results are formula-derived storage estimates, not GPU throughput.
 
-**Single-request GPU experiment (B=1):** The [Colab notebook](https://colab.research.google.com/github/SeonghoonPark914/blog-post-kv-cache/blob/main/KV_Cache_GPU_Experiment.ipynb) holds FP16 weights and a 128-token prompt fixed, varies generated predictions, and records synchronized CUDA latency and retained K/V bytes. It does not vary batch size.
+**New GPU experiment:** [MHA/GQA/MQA × batch size](https://colab.research.google.com/github/SeonghoonPark914/blog-post-kv-cache/blob/main/KV_Cache_GQA_GPU_Experiment.ipynb) measures toy FP16 K/V and aggregate predicted tokens/s for B=1,4,16. **Results pending.** Different architectures have different weights; this is not a production serving test.
 
-**Measured on Tesla T4 (FP16; 4 layers, width 256, B=1):** From 8 to 64 predictions, **time saved** grew from **4.36 to 121.02 ms**, while retained K/V rose from **0.527 to 0.746 MiB**. This establishes a single-request latency benefit, not serving capacity. **Theoretical bridge:** equal-length requests multiply cache bytes by B. The lecture's 4,096-token LLaMA 2 example implies ~**21 GB** for 16 GQA requests versus ~**172 GB** without head sharing. These are calculations, **not measured throughput**. The graphs use [GPU measurements](gpu_benchmark.json); forced tokens isolate the cache mechanism.
+**Earlier measured T4 result:** [No Cache vs FP16 Cache](gpu_benchmark.json) saved **121.02 ms** for 64 predictions while retaining **0.746 MiB** (B=1). **Lecture calculation:** 16 LLaMA 2 contexts at 4,096 tokens require ~**21 GB** with GQA or ~**172 GB** without sharing. These are not throughput measurements.
 
-## 6. What did we actually buy?
+## 6. What did we learn?
 
-**KV Cache is not free compression: it saves recomputation by reserving memory for each conversation.** Our T4 measurements demonstrate faster decoding for one request. The lecture's LLaMA 2 example shows the consequence at scale: each additional active context brings its own K/V history. GQA shrinks that footprint, but cannot remove it.
+**KV Cache trades redundant computation for persistent memory.** Our T4 experiment demonstrates the benefit for one response. The lecture's LLaMA 2 example shows why that memory matters at scale: every active conversation needs its own K/V history. GQA reduces the number of stored heads, but not the need to cache.
 
-**Our unanswered question is about concurrency:** How many conversations can share a GPU before their accumulated K/V limits throughput? The present experiment cannot answer that; it would require varying the number of active requests and measuring both total throughput and memory usage.
+**Our next question:** As requests accumulate, how much memory can head sharing save, and what happens to generation speed? The new toy GPU test compares MHA, GQA and MQA across batch sizes. Its results are pending; production serving performance and model quality remain untested.
 
 ## References
 
