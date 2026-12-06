@@ -132,7 +132,7 @@ footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1p
 <p><strong>Why does shrinking matter?</strong> The lecture's final slide gives a real example: LLaMA 2 70B has 80 layers, 64 query heads, but only 8 KV heads. At 4,096 tokens, sharing reduces its FP16 KV cache from roughly <strong>10.7 GB to 1.3 GB</strong>—an eightfold saving. Without sharing, a batch of 16 contexts would need more cache memory than the model's 140 GB of weights.</p>
 <p><strong>GQA</strong> shares K/V across query heads; <strong>MQA</strong> shares a single KV head. <strong>Quantization</strong> instead stores each value with fewer bits, at some precision and processing cost. Our GPU experiment measures only no cache versus FP16 cache. Explore head sharing below.</p>
 <h2 id="section-5">5. Shrinking the cache across requests</h2>
-<p>Can GQA and MQA reduce KV storage as concurrent contexts increase? Explore the formula, then test on a GPU.</p>
+<p>Change batch size and KV heads below, then compare real GPU measurements.</p>
 <section aria-labelledby="play-title" class="interactive-block" id="playground">
 <div class="lab-header"><span class="lab-dot"></span><span>LIVE THEORY EXPLORER</span><span class="lab-tag">config-aware sketch + KV-size formula</span></div>
 <h3 id="play-title">How much KV memory do active requests need?</h3>
@@ -183,22 +183,24 @@ footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1p
 <a class="action primary" href="https://colab.research.google.com/github/SeonghoonPark914/blog-post-kv-cache/blob/main/KV_Cache_GQA_GPU_Experiment.ipynb" target="_blank" rel="noopener noreferrer">Run MHA / GQA / MQA GPU test</a>
 <a class="action secondary" href="KV_Cache_GQA_GPU_Experiment.ipynb" download>Download notebook</a>
 </div>
-<p class="lab-caveat">New CUDA test: B=1,4,16 × KV heads=4,2,1. Results are pending. Different head counts change model architecture and weights.</p>
+<p class="lab-caveat">Tesla T4 · 4/2/1 KV heads × B=1/4/16; different architectures and weights.</p>
 </section>
-<div class="gpu-results" id="gpu-results">
-<h3>Earlier GPU result · why cache at all?</h3>
-<p>Prior Tesla T4 test: No Cache versus FP16 Cache, one request (B=1). These are not GQA or batch measurements.</p>
-<p id="gpu-status" role="status">Loading verified Tesla T4 measurements…</p>
-<div id="gpu-charts" class="gpu-charts" hidden>
-<figure><svg id="gpu-latency" viewBox="0 0 480 280" role="img" aria-label="GPU latency measurements"></svg><figcaption>Total latency: prefill + decode.</figcaption></figure>
-<figure><svg id="gpu-memory" viewBox="0 0 480 280" role="img" aria-label="GPU persistent KV cache measurements"></svg><figcaption>Persistent K/V only; excludes temporary GPU memory.</figcaption></figure>
+
+<div class="gpu-results" id="gqa-results">
+<h3>Measured on T4 · MHA / GQA / MQA</h3>
+<p>FP16 toy models: 4 query heads, 128-token prompts, 16 predictions, B=1, 4, 16.</p>
+<p id="gqa-status" role="status">Loading Tesla T4 results…</p>
+<div id="gqa-charts" class="gpu-charts" hidden>
+<figure><svg id="gqa-memory" viewBox="0 0 480 280" role="img" aria-label="GPU measured K/V memory by batch and head sharing"></svg><figcaption>Measured persistent K/V (MiB).</figcaption></figure>
+<figure><svg id="gqa-speed" viewBox="0 0 480 280" role="img" aria-label="GPU measured aggregate predictions per second"></svg><figcaption>Aggregate predictions/s, not production serving.</figcaption></figure>
 </div>
-<p class="lab-caveat" id="gpu-details"></p>
+<p class="lab-caveat" id="gqa-details"></p>
 </div>
-<p><strong>Measured:</strong> At 64 predictions, caching saved <strong>121.02 ms</strong> and retained <strong>0.746 MiB</strong>. <strong>Calculated from lecture:</strong> 16 LLaMA 2 contexts at 4,096 tokens require roughly <strong>21 GB</strong> with GQA versus <strong>172 GB</strong> without sharing. Neither number measures multi-request throughput. The new Colab test targets that gap.</p>
+<p><strong>At B=16:</strong> MHA / GQA / MQA retained <strong>8.94 / 4.47 / 2.23 MiB</strong>—halving then quartering memory. Prediction rates were <strong>5,729 / 5,457 / 5,878 tokens/s</strong>: no consistent speed winner. Architecture and weights differ, so quality equivalence is untested.</p>
+<p class="lab-caveat"><strong>Lecture context:</strong> LLaMA 2 70B needs ~10.7 GB (MHA) versus ~1.3 GB (GQA) at 4,096 tokens. For 16 requests, ~172 GB versus ~21 GB (calculated). <a href="gpu_benchmark.json">Earlier GPU no-cache comparison</a> established the single-response speed benefit.</p>
 <h2 id="section-6">6. What did we learn?</h2>
-<p><strong>KV Cache trades redundant computation for persistent memory.</strong> Our T4 experiment demonstrates the benefit for one response. The lecture's LLaMA 2 example shows why that memory matters at scale: every active conversation needs its own K/V history. GQA reduces the number of stored heads, but not the need to cache.</p>
-<p><strong>Our next question:</strong> As requests accumulate, how much memory can head sharing save, and what happens to generation speed? The new toy GPU test compares MHA, GQA and MQA across batch sizes. Its results are pending; production serving performance and model quality remain untested.</p>
+<p><strong>KV Cache saves computation; head sharing saves memory.</strong> Our T4 results confirm that reducing KV heads halves or quarters storage, even across batched contexts. Yet throughput did not consistently improve. The lecture's larger-model example explains why this matters: less memory per request can leave room for more conversations.</p>
+<p><strong>The next question:</strong> Can a quality-preserving, optimized GQA model turn that headroom into more concurrent requests without hurting latency? Our toy benchmark cannot establish serving capacity or model quality. Memory efficiency and inference speed must be evaluated separately.</p>
 <h2 id="references">References</h2>
 <ol>
 <li>Namhoon Lee. <em>Principles of Deep Learning: Transformers</em>, POSTECH, Fall 2026, slides 8, 15, 35, 38–40, and 50.</li>
@@ -372,46 +374,45 @@ footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1p
 })();
 
 </script><script>
-/* Read real, GPU-executed results only. Pending is explicit until uploaded. */
-(async function(){
- const status=document.getElementById('gpu-status'),box=document.getElementById('gpu-charts');
- const detail=document.getElementById('gpu-details'),NS='http://www.w3.org/2000/svg';
- function element(tag,attributes,text){const e=document.createElementNS(NS,tag);Object.entries(attributes).forEach(([k,v])=>e.setAttribute(k,String(v)));if(text!==undefined)e.textContent=String(text);return e;}
- function paint(id,title,uncached,cached,key,unit){
-  const root=document.getElementById(id);root.replaceChildren();
-  root.append(element('rect',{x:0,y:0,width:480,height:280,rx:12,fill:'#f9fcfd'}));
-  root.append(element('text',{x:240,y:26,'text-anchor':'middle',fill:'#18344f','font-size':16,'font-weight':700},title));
-  const all=uncached.concat(cached),xmin=Math.min(...all.map(v=>v.generated_tokens)),xmax=Math.max(...all.map(v=>v.generated_tokens));
-  const ymax=Math.max(0.001,...all.map(v=>Number(v[key])))*1.18;
-  const px=x=>58+390*(x-xmin)/(xmax-xmin||1),py=y=>226-166*y/ymax;
-  for(let i=0;i<=4;i++){const y=226-166*i/4;root.append(element('line',{x1:58,y1:y,x2:449,y2:y,stroke:'#dde7eb'}));root.append(element('text',{x:51,y:y+4,'text-anchor':'end',fill:'#607287','font-size':10},(ymax*i/4).toFixed(1)));}
-  root.append(element('path',{d:'M58 60 V226 H449',stroke:'#8ea0ae',fill:'none'}));
-  for(const n of [...new Set(all.map(v=>v.generated_tokens))].sort((a,b)=>a-b)){root.append(element('text',{x:px(n),y:245,'text-anchor':'middle','font-size':11,fill:'#566a7d'},n));}
-  const curves=[[uncached,'#c56860','No Cache'],[cached,'#188b7d','KV Cache']];
-  curves.forEach(([items,color,label])=>{
-   root.append(element('path',{d:items.map((v,i)=>(i?'L':'M')+px(v.generated_tokens).toFixed(1)+' '+py(v[key]).toFixed(1)).join(' '),stroke:color,'stroke-width':2.8,fill:'none'}));
-   items.forEach(v=>root.append(element('circle',{cx:px(v.generated_tokens),cy:py(v[key]),r:4,fill:color,stroke:'#fff','stroke-width':1.4})));
+/* Real Tesla T4 MHA/GQA/MQA benchmark, fetched from the published measurement file. */
+(async()=>{
+ const status=document.getElementById('gqa-status'),charts=document.getElementById('gqa-charts');
+ const detail=document.getElementById('gqa-details'),ns='http://www.w3.org/2000/svg';
+ if(!status||!charts)return;
+ const configs=[['MHA','#c56860'],['GQA','#3d7eb9'],['MQA','#168879']];
+ function svg(tag,attrs,text){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(text!==undefined)e.textContent=String(text);return e;}
+ function draw(id,title,data,key,unit){
+  const root=document.getElementById(id);root.replaceChildren(svg('rect',{x:0,y:0,width:480,height:280,rx:12,fill:'#f9fcfd'}));
+  root.append(svg('text',{x:240,y:25,'text-anchor':'middle',fill:'#18344f','font-size':15,'font-weight':700},title));
+  const peak=Math.max(...data.map(x=>x[key]))*1.2;
+  const px=b=>65+365*(b-1)/15,py=v=>218-150*v/peak;
+  for(let i=0;i<5;i++){
+   const y=218-150*i/4;
+   root.append(svg('line',{x1:65,y1:y,x2:434,y2:y,stroke:'#dfe7ed'}));
+   root.append(svg('text',{x:58,y:y+4,'text-anchor':'end','font-size':10,fill:'#61768a'},(peak*i/4).toFixed(unit==='MiB'?1:0)));
+  }
+  root.append(svg('path',{d:'M65 66 V218 H434',fill:'none',stroke:'#9aabb7'}));
+  for(const b of [1,4,16])root.append(svg('text',{x:px(b),y:240,'text-anchor':'middle',fill:'#5c7180','font-size':11},b));
+  configs.forEach(([name,color],i)=>{
+   const rows=data.filter(r=>r.architecture===name).sort((a,b)=>a.batch_size-b.batch_size);
+   root.append(svg('path',{d:rows.map((r,j)=>(j?'L':'M')+px(r.batch_size)+' '+py(r[key])).join(' '),fill:'none',stroke:color,'stroke-width':2.8}));
+   rows.forEach(r=>root.append(svg('circle',{cx:px(r.batch_size),cy:py(r[key]),r:4,fill:color,stroke:'#fff','stroke-width':1.2})));
+   const lx=239+i*76;
+   root.append(svg('line',{x1:lx,y1:43,x2:lx+17,y2:43,stroke:color,'stroke-width':3}));
+   root.append(svg('text',{x:lx+20,y:46,'font-size':10,fill:'#536e7b'},name));
   });
-  root.append(element('text',{x:240,y:270,'text-anchor':'middle','font-size':11,fill:'#5a7080'},'Generated predictions (tokens)'));
-  root.append(element('text',{x:58,y:45,'font-size':10,fill:'#5a7080'},unit));
-  root.append(element('line',{x1:274,y1:43,x2:292,y2:43,stroke:'#c56860','stroke-width':3}));
-  root.append(element('text',{x:298,y:46,'font-size':10,fill:'#5a7080'},'No Cache'));
-  root.append(element('line',{x1:367,y1:43,x2:385,y2:43,stroke:'#188b7d','stroke-width':3}));
-  root.append(element('text',{x:391,y:46,'font-size':10,fill:'#5a7080'},'KV Cache'));
+  root.append(svg('text',{x:240,y:261,'text-anchor':'middle','font-size':11,fill:'#5b7284'},'Active toy contexts (B)'));
+  root.append(svg('text',{x:65,y:44,'font-size':10,fill:'#597487'},unit));
  }
  try{
-  const response=await fetch('./gpu_benchmark.json',{cache:'no-store'});
-  if(!response.ok)throw Error('not published');
-  const data=await response.json();
-  if(data.status!=='measured'||data.source!=='colab_cuda_gpu'||!Array.isArray(data.measurements))throw Error('invalid data');
-  const no=data.measurements.filter(v=>v.mode==='no_cache').sort((a,b)=>a.generated_tokens-b.generated_tokens);
-  const fp=data.measurements.filter(v=>v.mode==='kv_cache_fp16').sort((a,b)=>a.generated_tokens-b.generated_tokens);
-  if(no.length<2||fp.length!==no.length||no.some((v,i)=>v.generated_tokens!==fp[i].generated_tokens))throw Error('invalid comparison');
-  paint('gpu-latency','Generation latency',no,fp,'total_ms','ms');
-  paint('gpu-memory','K/V memory retained',no,fp,'persistent_kv_mib','MiB');
-  box.hidden=false;
-  status.textContent='Measured on '+data.device+' (GPU)';
-  detail.textContent='FP16, '+data.prompt_tokens+' prompt tokens, '+data.repetitions+' repetitions; includes prefill. No GPU bandwidth bottleneck is claimed.';
- }catch(e){box.hidden=true;status.textContent='GPU measurements pending. Run the linked Colab notebook; no CPU data are presented as GPU measurements.';}
+  const response=await fetch('./gqa_gpu_benchmark.json',{cache:'no-store'});if(!response.ok)throw Error('Missing GPU measurements');
+  const d=await response.json();
+  if(d.status!=='measured'||d.source!=='colab_cuda_gqa_toy'||!Array.isArray(d.measurements)||d.measurements.length!==9)throw Error('Invalid data');
+  for(const [name] of configs)for(const b of [1,4,16])if(d.measurements.filter(x=>x.architecture===name&&x.batch_size===b).length!==1)throw Error('Missing row');
+  draw('gqa-memory','Retained KV memory',d.measurements,'persistent_kv_mib','MiB');
+  draw('gqa-speed','Aggregate prediction rate',d.measurements,'aggregate_predictions_per_s','tokens/s');
+  charts.hidden=false;status.textContent='Measured on '+d.device+' · FP16 · 9 configurations';
+  detail.textContent='4 layers, width 256, 128 prompt + 16 generated predictions, 5-run medians. Different architecture weights; naive head repetition. Neither model quality nor production serving performance was tested.';
+ }catch(e){charts.hidden=true;status.textContent='GPU charts unavailable. See the published measurement JSON.';}
 })();
 </script><script src="kv_animation.js"></script></body></html>
