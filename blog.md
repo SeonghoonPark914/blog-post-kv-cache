@@ -57,23 +57,21 @@ Interactive Figure 2: Abstract saved-work units versus K/V memory residency, mea
 
 **GQA** shares K/V across query heads; **MQA** shares a single KV head. **Quantization** instead stores each value with fewer bits, at some precision and processing cost. Our GPU experiment measures only no cache versus FP16 cache. Explore head sharing below.
 
-## 5. Test the trade-off yourself
+## 5. From one response to many
 
-Explore the architecture, head sharing, precision, and theoretical cache size here. The accompanying Colab notebook measures actual PyTorch decoding.
+First estimate KV storage across active requests. Then compare measured single-request GPU timing. Only the storage scaling—not serving throughput—is modeled for multiple requests.
 
-Interactive Explorer: Change layers, KV heads, precision and sequence length to see how KV storage changes.
+Interactive Explorer: Change active requests (1, 4, 16), layers, KV heads, precision and sequence length to estimate total KV storage; this is a formula, not a serving benchmark.
 
-**GPU Experiment — latency versus retained K/V memory.** A companion [Colab GPU experiment](https://colab.research.google.com/github/SeonghoonPark914/blog-post-kv-cache/blob/main/KV_Cache_GPU_Experiment.ipynb) holds architecture, model weights, prompt, and continuation fixed while varying the number of generated predictions. It records synchronized CUDA latency and persistent K/V bytes, then exports `gpu_benchmark.json`.
+**Single-request GPU experiment (B=1):** The [Colab notebook](https://colab.research.google.com/github/SeonghoonPark914/blog-post-kv-cache/blob/main/KV_Cache_GPU_Experiment.ipynb) holds FP16 weights and a 128-token prompt fixed, varies generated predictions, and records synchronized CUDA latency and retained K/V bytes. It does not vary batch size.
 
-**Measured on Tesla T4 (FP16; 4 layers, width 256, batch 1, prompt 128):** The prompt alone occupies **0.500 MiB** of K/V. From 8 to 64 predictions, **time saved** increased from **4.36 to 121.02 ms**, while **retained cache** rose from **0.527 to 0.746 MiB** (4 KiB per stored token). Reusing history becomes more beneficial over longer continuations. Time saved covers a **whole response**; retained memory is a **snapshot**, not a comparable time cost. Both graphs use [GPU measurements](gpu_benchmark.json). This experiment does **not** test memory pressure or bandwidth limits.
-
-The focused question is: **how much redundant work can we avoid by keeping K/V in memory?** The toy model uses forced continuation tokens to compare computations rather than generated language quality.
+**Measured on Tesla T4 (FP16; 4 layers, width 256, B=1):** From 8 to 64 predictions, **time saved** grew from **4.36 to 121.02 ms**, while retained K/V rose from **0.527 to 0.746 MiB**. This establishes a single-request latency benefit, not serving capacity. **Theoretical bridge:** equal-length requests multiply cache bytes by B. The lecture's 4,096-token LLaMA 2 example implies ~**21 GB** for 16 GQA requests versus ~**172 GB** without head sharing. These are calculations, **not measured throughput**. The graphs use [GPU measurements](gpu_benchmark.json); forced tokens isolate the cache mechanism.
 
 ## 6. What did we actually buy?
 
-**KV Cache is not free compression: it trades recomputation for memory.** Our T4 experiment shows that trade for one small sequence. The lecture's LLaMA 2 example reveals why it matters at scale: with long contexts and many requests, cached K/V can rival or exceed the memory occupied by model weights. GQA makes that trade more affordable by storing fewer KV heads, not by eliminating the cost.
+**KV Cache is not free compression: it saves recomputation by reserving memory for each conversation.** Our T4 measurements demonstrate faster decoding for one request. The lecture's LLaMA 2 example shows the consequence at scale: each additional active context brings its own K/V history. GQA shrinks that footprint, but cannot remove it.
 
-We measured *speed per response*, but the lecture points to another constraint: *memory per active request*. **So what should efficient LLM inference optimize—faster generation for one conversation, or enough cache space to serve many at once?**
+**Our unanswered question is about concurrency:** How many conversations can share a GPU before their accumulated K/V limits throughput? The present experiment cannot answer that; it would require varying the number of active requests and measuring both total throughput and memory usage.
 
 ## References
 
