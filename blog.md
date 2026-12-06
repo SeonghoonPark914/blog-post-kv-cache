@@ -61,17 +61,17 @@ Interactive Figure 2: Abstract saved-work units versus K/V memory residency, mea
 
 Can GQA and MQA reduce KV storage as concurrent contexts increase? Explore the formula, then test on a GPU.
 
-**Interactive Explorer:** Vary contexts (B=1,4,16) and KV heads (MHA/GQA/MQA). Results are formula-derived storage estimates, not GPU throughput.
+**Interactive Explorer:** Change batch size and KV heads to estimate storage from the formula.
 
-**New GPU experiment:** [MHA/GQA/MQA × batch size](https://colab.research.google.com/github/SeonghoonPark914/blog-post-kv-cache/blob/main/KV_Cache_GQA_GPU_Experiment.ipynb) measures toy FP16 K/V and aggregate predicted tokens/s for B=1,4,16. **Results pending.** Different architectures have different weights; this is not a production serving test.
+**Measured T4 GPU experiment:** [MHA/GQA/MQA × batches](https://colab.research.google.com/github/SeonghoonPark914/blog-post-kv-cache/blob/main/KV_Cache_GQA_GPU_Experiment.ipynb) measured FP16 toy models at B=1,4,16. At **B=16**, persistent K/V was **8.94 / 4.47 / 2.23 MiB** and aggregate prediction rates were **5,729 / 5,457 / 5,878 tokens/s**. Head sharing reliably shrank memory, but gave no consistent speed improvement. [GPU results](gqa_gpu_benchmark.json) are measured; model quality and serving capacity are not.
 
-**Earlier measured T4 result:** [No Cache vs FP16 Cache](gpu_benchmark.json) saved **121.02 ms** for 64 predictions while retaining **0.746 MiB** (B=1). **Lecture calculation:** 16 LLaMA 2 contexts at 4,096 tokens require ~**21 GB** with GQA or ~**172 GB** without sharing. These are not throughput measurements.
+**Lecture example:** LLaMA 2 70B at 4,096 tokens requires ~**10.7 GB** without sharing, ~**1.3 GB** with GQA; for 16 contexts, ~**172 / 21 GB**, calculated. [Earlier measured No Cache comparison](gpu_benchmark.json) demonstrated the single-response speedup.
 
 ## 6. What did we learn?
 
-**KV Cache trades redundant computation for persistent memory.** Our T4 experiment demonstrates the benefit for one response. The lecture's LLaMA 2 example shows why that memory matters at scale: every active conversation needs its own K/V history. GQA reduces the number of stored heads, but not the need to cache.
+**KV Cache saves computation; head sharing saves memory.** Our T4 results confirm that reducing KV heads halves or quarters storage, even across batched contexts. Yet throughput did not consistently improve. The lecture's larger-model example explains why this matters: less memory per request can leave room for more conversations.
 
-**Our next question:** As requests accumulate, how much memory can head sharing save, and what happens to generation speed? The new toy GPU test compares MHA, GQA and MQA across batch sizes. Its results are pending; production serving performance and model quality remain untested.
+**The next question:** Can a quality-preserving, optimized GQA model turn that headroom into more concurrent requests without hurting latency? Our toy benchmark cannot establish serving capacity or model quality. Memory efficiency and inference speed must be evaluated separately.
 
 ## References
 
