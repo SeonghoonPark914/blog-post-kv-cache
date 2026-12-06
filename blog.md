@@ -24,7 +24,7 @@ Generating “The cat sat on” repeats earlier work. Could we reuse it?
 
 Recomputation disappears; attention over past tokens remains.
 
-**Figure 1:** Watch K/V move between GPU computation and HBM. The animation contrasts full-prefix recomputation with one-token decoding after prefill; work units are schematic, while the linked T4 result measures the speed benefit.
+**Figure 1:** Follow the active token through Embedding → Q/K/V projection → Attention → Logits. The animated GPU/HBM paths show full-prefix recomputation versus cached K/V reads and writes; displayed predictions and token-forward counts are illustrative, not measured GPU outputs.
 
 The lecture compares per-step compute for width *D* and context length *N*:
 
