@@ -1,0 +1,115 @@
+{
+  "status": "measured",
+  "source": "colab_cuda_gqa_toy",
+  "device": "Tesla T4",
+  "torch_version": "2.14.1+cu130",
+  "dtype": "float16",
+  "model": {
+    "layers": 4,
+    "width": 256,
+    "query_heads": 4
+  },
+  "batch_sizes": [
+    1,
+    4,
+    16
+  ],
+  "kv_heads": [
+    4,
+    2,
+    1
+  ],
+  "prompt_tokens": 128,
+  "generated_tokens": 16,
+  "warmups": 2,
+  "repetitions": 5,
+  "timestamp_utc": "2026-12-06T14:51:06.557750+00:00",
+  "measurements": [
+    {
+      "batch_size": 1,
+      "kv_heads": 4,
+      "query_heads": 4,
+      "architecture": "MHA",
+      "total_ms": 42.9184,
+      "persistent_kv_mib": 0.558594,
+      "aggregate_predictions_per_s": 372.8
+    },
+    {
+      "batch_size": 4,
+      "kv_heads": 4,
+      "query_heads": 4,
+      "architecture": "MHA",
+      "total_ms": 43.9,
+      "persistent_kv_mib": 2.234375,
+      "aggregate_predictions_per_s": 1457.86
+    },
+    {
+      "batch_size": 16,
+      "kv_heads": 4,
+      "query_heads": 4,
+      "architecture": "MHA",
+      "total_ms": 44.6856,
+      "persistent_kv_mib": 8.9375,
+      "aggregate_predictions_per_s": 5728.91
+    },
+    {
+      "batch_size": 1,
+      "kv_heads": 2,
+      "query_heads": 4,
+      "architecture": "GQA",
+      "total_ms": 44.0483,
+      "persistent_kv_mib": 0.279297,
+      "aggregate_predictions_per_s": 363.24
+    },
+    {
+      "batch_size": 4,
+      "kv_heads": 2,
+      "query_heads": 4,
+      "architecture": "GQA",
+      "total_ms": 43.9598,
+      "persistent_kv_mib": 1.117188,
+      "aggregate_predictions_per_s": 1455.88
+    },
+    {
+      "batch_size": 16,
+      "kv_heads": 2,
+      "query_heads": 4,
+      "architecture": "GQA",
+      "total_ms": 46.9157,
+      "persistent_kv_mib": 4.46875,
+      "aggregate_predictions_per_s": 5456.6
+    },
+    {
+      "batch_size": 1,
+      "kv_heads": 1,
+      "query_heads": 4,
+      "architecture": "MQA",
+      "total_ms": 43.2168,
+      "persistent_kv_mib": 0.139648,
+      "aggregate_predictions_per_s": 370.23
+    },
+    {
+      "batch_size": 4,
+      "kv_heads": 1,
+      "query_heads": 4,
+      "architecture": "MQA",
+      "total_ms": 44.3084,
+      "persistent_kv_mib": 0.558594,
+      "aggregate_predictions_per_s": 1444.42
+    },
+    {
+      "batch_size": 16,
+      "kv_heads": 1,
+      "query_heads": 4,
+      "architecture": "MQA",
+      "total_ms": 43.5492,
+      "persistent_kv_mib": 2.234375,
+      "aggregate_predictions_per_s": 5878.4
+    }
+  ],
+  "limitations": [
+    "Different KV heads imply different architectures; output quality not controlled.",
+    "Toy attention uses repeat_interleave and is not a production-optimized GQA implementation.",
+    "Batched inference is not full LLM serving throughput or memory-saturation testing."
+  ]
+}
