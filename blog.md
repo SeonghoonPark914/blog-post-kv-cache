@@ -22,11 +22,9 @@ Generating “The cat sat on” repeats earlier work. Could we reuse it?
 
 **KV Cache** retains K/V vectors **at every layer**. After prompt *prefill*, each decode step processes only the next input token, appends its K/V, and attends to stored K/V.
 
-It avoids repeated token processing—not attention over past tokens, and not by storing attention matrices.
+Recomputation disappears; attention over past tokens remains.
 
-**Figure 1:** Follow GPU computation and cached K/V reads and writes.
-
-Interactive Figure 1: SVG animation contrasts prefix recomputation with cached K/V reads and writes.
+**Figure 1:** Watch K/V move between GPU computation and HBM. The animation contrasts full-prefix recomputation with one-token decoding after prefill; work units are schematic, while the linked T4 result measures the speed benefit.
 
 The lecture compares per-step compute for width *D* and context length *N*:
 
@@ -35,7 +33,7 @@ The lecture compares per-step compute for width *D* and context length *N*:
 | Rerun the full prefix | $O(ND^2 + N^2D)$ |
 | Reuse a KV cache | $O(D^2 + ND)$ |
 
-Less arithmetic does not guarantee proportional latency savings; memory traffic and implementation matter.
+Actual latency also depends on memory traffic.
 
 ## 3. The paradox: memory becomes the bill
 
@@ -47,7 +45,7 @@ $$
 
 Here B is batch size, L layers, N stored positions, HKV KV heads, dh head width, and s bytes/value; 2 counts K and V.
 
-A cached token's K/V is computed once, kept resident, and read by later queries. Figure 2 tracks this **memory lifetime**, not bandwidth.
+Figure 2 illustrates **memory residency**, not measured bandwidth.
 
 Interactive Figure 2: Abstract saved-work units versus K/V memory residency, measured in slot-steps.
 
@@ -55,7 +53,7 @@ Interactive Figure 2: Abstract saved-work units versus K/V memory residency, mea
 
 **Why does shrinking matter?** The lecture's final slide gives a real example: LLaMA 2 70B has 80 layers, 64 query heads, but only 8 KV heads. At 4,096 tokens, sharing reduces its FP16 KV cache from roughly **10.7 GB to 1.3 GB**—an eightfold saving. Without sharing, a batch of 16 contexts would need more cache memory than the model's 140 GB of weights.
 
-**GQA** shares K/V across query heads; **MQA** shares a single KV head. **Quantization** instead stores each value with fewer bits, at some precision and processing cost. Our GPU experiment measures only no cache versus FP16 cache. Explore head sharing below.
+**GQA** shares K/V among query heads; **MQA** uses one KV head. Quantization reduces bytes per value. Our GPU experiment tests head sharing, not quantization.
 
 ## 5. Shrinking the cache across requests
 
@@ -63,15 +61,15 @@ Can GQA and MQA reduce KV storage as concurrent contexts increase? Explore the f
 
 **Interactive Explorer:** Change batch size and KV heads to estimate storage from the formula.
 
-**Measured T4 GPU experiment:** [MHA/GQA/MQA × batches](https://colab.research.google.com/github/SeonghoonPark914/blog-post-kv-cache/blob/main/KV_Cache_GQA_GPU_Experiment.ipynb) measured FP16 toy models at B=1,4,16. At **B=16**, persistent K/V was **8.94 / 4.47 / 2.23 MiB** and aggregate prediction rates were **5,729 / 5,457 / 5,878 tokens/s**. Head sharing reliably shrank memory, but gave no consistent speed improvement. [GPU results](gqa_gpu_benchmark.json) are measured; model quality and serving capacity are not.
+**Measured T4 GPU experiment:** [MHA/GQA/MQA × batches](https://colab.research.google.com/github/SeonghoonPark914/blog-post-kv-cache/blob/main/KV_Cache_GQA_GPU_Experiment.ipynb) measured FP16 toy models at B=1,4,16. Our question: **if sharing heads saves memory, does it also speed inference?** At **B=16**, persistent K/V was **8.94 / 4.47 / 2.23 MiB**, but aggregate prediction rates were **5,729 / 5,457 / 5,878 predictions/s**. Storage fell 2–4× without a comparable, consistent speed gain. [GPU results](gqa_gpu_benchmark.json) are measured; model quality and serving capacity are not.
 
 **Lecture example:** LLaMA 2 70B at 4,096 tokens requires ~**10.7 GB** without sharing, ~**1.3 GB** with GQA; for 16 contexts, ~**172 / 21 GB**, calculated. [Earlier measured No Cache comparison](gpu_benchmark.json) demonstrated the single-response speedup.
 
-## 6. What did we learn?
+## 6. Where does the benefit go?
 
-**KV Cache saves computation; head sharing saves memory.** Our T4 results confirm that reducing KV heads halves or quarters storage, even across batched contexts. Yet throughput did not consistently improve. The lecture's larger-model example explains why this matters: less memory per request can leave room for more conversations.
+**KV Cache saves computation; head sharing saves memory—not necessarily time.** We went beyond the lecture's storage formula by measuring both K/V bytes and GPU prediction rate. With fewer heads, the cache shrank predictably, yet our toy models were not consistently faster. Smaller tensors alone do not guarantee lower latency.
 
-**The next question:** Can a quality-preserving, optimized GQA model turn that headroom into more concurrent requests without hurting latency? Our toy benchmark cannot establish serving capacity or model quality. Memory efficiency and inference speed must be evaluated separately.
+**So where might the saved memory matter most?** Perhaps it can accommodate more active conversations rather than accelerating one response. Could a quality-matched, optimized GQA model turn that headroom into higher serving throughput without raising latency? Our experiment cannot answer that, but shows why *memory efficiency* and *speed* must be tested separately.
 
 ## References
 
