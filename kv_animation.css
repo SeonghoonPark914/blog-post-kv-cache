@@ -113,3 +113,28 @@
 @media(max-width:850px){.kvf-grid{grid-template-columns:1fr}.kvf-shell{width:min(620px,calc(100vw - 26px));padding:16px}.kvf-hardware{grid-template-columns:minmax(0,1fr) 100px minmax(0,1fr)}.kvf-arrows{width:95px}.kvf-foot{grid-template-columns:1fr}.kvf-measured{text-align:left}}
 @media(max-width:550px){.kvf-header{flex-direction:column}.kvf-actions{width:100%}.kvf-actions button{flex:1}.kvf-hardware{grid-template-columns:minmax(0,1fr) 66px minmax(0,1fr)}.kvf-arrows{width:66px}.kvf-chip{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.kvf-arrows.is-reading .kvf-read,.kvf-arrows.is-writing .kvf-write{animation:none}}
+
+/* Figure 1 v5: token-level projection/attention/output paths, consistent with the blog. */
+#kvc-circuit .kvf-pipeline{display:block;width:100%;height:auto;min-width:0;overflow:hidden;border:1px solid #e1eaf0;border-radius:9px;background:#f9fcfd;margin:12px 0}
+#kvc-circuit .kvf-svg-heading{fill:#47687b;font:750 11px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.035em}
+#kvc-circuit .kvf-svg-title{fill:#1b4058;font:800 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+#kvc-circuit .kvf-svg-small{fill:#526c80;font:600 10px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+#kvc-circuit .kvf-svg-note{fill:#355a73;font:650 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+#kvc-circuit .kvf-svg-slot{fill:#23596a;font:700 10px ui-monospace,SFMono-Regular,Menlo,monospace}
+#kvc-circuit .kvf-svg-box{stroke-width:1.25}
+#kvc-circuit .kvf-svg-wire{fill:none;stroke:#99aebb;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:5 5;opacity:.42}
+#kvc-circuit .kvf-svg-wire.active{stroke:#59839b;opacity:1;stroke-dasharray:6 5;animation:kvf-token-path 1.1s linear infinite}
+#kvc-circuit .kvf-svg-wire.kvf-write{stroke:#0e887b}
+#kvc-circuit .kvf-svg-wire.kvf-read{stroke:#3282b3}
+#kvc-circuit .kvf-svg-wire.kvf-write.active,#kvc-circuit .kvf-svg-wire.kvf-read.active{opacity:1;stroke-width:3}
+#kvc-circuit .kvf-hbm-zone{fill:#f6fbfc;stroke:#bad6db;stroke-width:1.4}
+#kvc-circuit .kvf-empty-zone{fill:#f6f8fa;stroke:#cbd5dd;stroke-dasharray:6 5}
+#kvc-circuit .kvf-token-label{fill:#23495e;font:800 12px ui-monospace,SFMono-Regular,Menlo,monospace}
+#kvc-circuit .kvf-pipeline text{pointer-events:none}
+#kvc-circuit .kvf-actions{flex-wrap:wrap}
+#kvc-circuit .kvf-actions button{font-family:inherit}
+#kvc-circuit .kvf-header{min-width:0}
+#kvc-circuit .kvf-card{min-width:0}
+@keyframes kvf-token-path{to{stroke-dashoffset:-22}}
+@media (prefers-reduced-motion:reduce){#kvc-circuit .kvf-svg-wire.active{animation:none}}
+@media(max-width:520px){#kvc-circuit .kvf-header{flex-direction:column}#kvc-circuit .kvf-actions{width:100%}#kvc-circuit .kvf-actions button{flex:1;min-width:0}}
