@@ -129,9 +129,8 @@ footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1p
 </div>
 </section>
 <h2 id="section-4">4. Can we remember less?</h2>
-<p>With four query heads, the lecture's <strong>MHA → GQA → MQA</strong> progression uses four, two, or one KV head. MQA can quarter raw KV storage, but changes the model architecture.</p>
-<p><strong>KV quantization</strong> reduces bytes per value (e.g., INT8 instead of FP16), with scaling and numerical overhead. Our GPU experiment compares no cache against FP16 cache; it tests neither GQA nor INT8 methods such as <a href="https://proceedings.mlr.press/v235/liu24bz.html">KIVI</a>.</p>
-<p><strong>Head sharing reduces vectors; quantization reduces bytes per vector.</strong> Try changing the KV head count in the interactive explorer below.</p>
+<p><strong>Why does shrinking matter?</strong> The lecture's final slide gives a real example: LLaMA 2 70B has 80 layers, 64 query heads, but only 8 KV heads. At 4,096 tokens, sharing reduces its FP16 KV cache from roughly <strong>10.7 GB to 1.3 GB</strong>—an eightfold saving. Without sharing, a batch of 16 contexts would need more cache memory than the model's 140 GB of weights.</p>
+<p><strong>GQA</strong> shares K/V across query heads; <strong>MQA</strong> shares a single KV head. <strong>Quantization</strong> instead stores each value with fewer bits, at some precision and processing cost. Our GPU experiment measures only no cache versus FP16 cache. Explore head sharing below.</p>
 <h2 id="section-5">5. Test the trade-off yourself</h2>
 <p>Explore the architecture, head sharing, precision, and theoretical cache size here. The accompanying Colab notebook measures actual PyTorch decoding.</p>
 <section aria-labelledby="play-title" class="interactive-block" id="playground">
@@ -196,8 +195,8 @@ footer{text-align:center;font-size:13px;color:#6e7d8b;padding:25px;border-top:1p
 </div>
 <p><strong>What changes as generation grows?</strong> The 128-token prompt alone occupies <strong>0.500 MiB</strong> of K/V. From 8 to 64 predictions, <strong>time saved</strong> rose from <strong>4.36 to 121.02 ms</strong>, while <strong>retained cache</strong> grew from <strong>0.527 to 0.746 MiB</strong> (4 KiB per stored token). Reusing history becomes more beneficial over a longer continuation. But time saved covers a <em>whole response</em>; retained memory is a <em>snapshot</em>. This test did <strong>not</strong> measure bandwidth limits or memory pressure.</p>
 <h2 id="section-6">6. What did we actually buy?</h2>
-<p><strong>The answer to our opening question: KV Cache is not free compression.</strong> Like the cache files on a laptop, it keeps reusable information instead of doing the same work again. In our T4 experiment, storing the 128-token prompt already cost <strong>0.500 MiB</strong>; after 64 predictions, <strong>0.746 MiB</strong> of K/V remained, while generation finished <strong>121.02 ms faster</strong>. Longer continuations made reuse more valuable, but they also kept more data in memory.</p>
-<p>We changed only the <em>output length</em>, not the prompt. <strong>What if the history itself were much longer?</strong> A longer prompt means more computation to avoid—but also more K/V to store and read each step. <strong>Would the same speed–memory trade hold if we lengthened the prompt instead of the answer?</strong></p>
+<p><strong>KV Cache is not free compression: it trades recomputation for memory.</strong> Our T4 experiment shows that trade for one small sequence. The lecture's LLaMA 2 example reveals why it matters at scale: with long contexts and many requests, cached K/V can rival or exceed the memory occupied by model weights. GQA makes that trade more affordable by storing fewer KV heads, not by eliminating the cost.</p>
+<p>We measured <em>speed per response</em>, but the lecture points to another constraint: <em>memory per active request</em>. <strong>So what should efficient LLM inference optimize—faster generation for one conversation, or enough cache space to serve many at once?</strong></p>
 <h2 id="references">References</h2>
 <ol>
 <li>Namhoon Lee. <em>Principles of Deep Learning: Transformers</em>, POSTECH, Fall 2026, slides 8, 15, 35, 38–40, and 50.</li>
