@@ -28,28 +28,37 @@ article h2{font-size:25px}article p{line-height:1.7}
 <h2 id="section-2">2. Cache the keys and values, not the whole past</h2>
 <p><strong>KV Cache</strong> retains K/V vectors <strong>at every layer</strong>. After prompt <em>prefill</em>, each decode step processes only the next input token, appends its K/V, and attends to stored K/V.</p>
 <p>Recomputation disappears; attention over past tokens remains.</p>
-<p><strong>Figure 1:</strong> Follow K/V movement between GPU compute and HBM.</p>
+<p><strong>Figure 1:</strong> Track the active token, Q/K/V tensors, HBM reads and writes, and next-token prediction.</p>
 <section id="kvc-circuit" class="kvf-shell" aria-labelledby="kvc-title">
-<div class="kvf-header"><div><span class="kvf-eyebrow">FIG 01 / GPU DATAFLOW</span><h3 id="kvc-title">Recompute—or reuse?</h3><p class="kvf-sub">Prefill, then decode: watch K/V move between compute and HBM.</p></div>
-<div class="kvf-actions"><button id="kvf-toggle" type="button" aria-pressed="false">Pause</button><button id="kvf-restart" type="button">Replay</button></div></div>
-<div class="kvf-stage"><span id="kvf-stage">Prompt prefill</span><span id="kvf-count">1 / 4</span></div>
+<div class="kvf-header">
+<div><span class="kvf-eyebrow">FIG 01 / GPU TOKEN DATAFLOW</span>
+<h3 id="kvc-title">Follow a token through the GPU</h3>
+<p class="kvf-sub">Watch “on” enter the decoder, generate Q/K/V, attend to the past, and predict “the”.</p></div>
+<div class="kvf-actions">
+<button id="kvf-toggle" type="button" aria-pressed="false">Pause</button>
+<button id="kvf-restart" type="button">Replay</button>
+<button id="kvf-next" type="button">Next step</button></div></div>
+<div class="kvf-stage"><span id="kvf-stage">Prompt prefill</span><span id="kvf-count">1 / 11</span></div>
 <div class="kvf-grid">
-<div class="kvf-card"><span class="kvf-card-label">A / NO CACHE</span><h4>Recompute the prefix</h4>
-<div class="kvf-input-caption">INPUT TOKENS</div><div class="kvf-token-row" id="kvf-no-tokens"></div>
-<div class="kvf-hardware"><div class="kvf-gpu"><span class="kvf-hardware-title">GPU COMPUTE</span><div class="kvf-chip">Decoder</div><span class="kvf-chip-note">All prior tokens</span></div>
-<div class="kvf-wire"><span class="kvf-no-arrow">No stored<br/>K/V</span></div>
-<div class="kvf-hbm"><span class="kvf-hardware-title">GPU HBM</span><div class="kvf-blank">No persistent cache</div></div></div>
-<div class="kvf-work"><span>Tokens processed</span><strong id="kvf-no-work">3 tokens</strong></div>
-<div class="kvf-work total"><span>Accumulated work*</span><strong id="kvf-no-total">3 units</strong></div></div>
-<div class="kvf-card cache"><span class="kvf-card-label">B / KV CACHE</span><h4>Reuse prior K/V</h4>
-<div class="kvf-input-caption">INPUT TOKENS</div><div class="kvf-token-row" id="kvf-yes-tokens"></div>
-<div class="kvf-hardware"><div class="kvf-gpu"><span class="kvf-hardware-title">GPU COMPUTE</span><div class="kvf-chip">Decoder</div><span class="kvf-chip-note">New token after prefill</span></div>
-<div class="kvf-wire"><svg id="kvf-arrows" class="kvf-arrows" viewBox="0 0 82 118" role="img" aria-label="K/V transfers between GPU compute and HBM"><path class="kvf-read" d="M72 42 H10"/><path class="kvf-write" d="M10 80 H72"/><text x="41" y="32">READ ←</text><text x="41" y="100">WRITE →</text></svg></div>
-<div class="kvf-hbm"><span class="kvf-hardware-title">GPU HBM</span><div class="kvf-slots" id="kvf-slots"></div></div></div>
-<div class="kvf-work"><span>Tokens processed</span><strong id="kvf-yes-work">3 tokens</strong></div>
-<div class="kvf-work total"><span>Accumulated work*</span><strong id="kvf-yes-total">3 units</strong></div>
-<div class="kvf-input-caption" id="kvf-read-count">—</div><div class="kvf-input-caption" id="kvf-write-count">Write prompt K/V</div></div>
-</div><div class="kvf-foot"><p class="kvf-note">*Schematic token-forwards, not FLOPs or timing. Attention still reads past K/V; each layer keeps its own cache.</p><div class="kvf-measured">T4: 1.78× faster at 64 predictions <a href="gpu_benchmark.json">↗</a></div></div>
+<div class="kvf-card">
+<span class="kvf-card-label">A / WITHOUT CACHE</span><h4>Full-prefix recomputation</h4>
+<div class="kvf-input-caption">Tokens entering GPU Decoder</div><div class="kvf-token-row" id="kvf-no-tokens"></div>
+<svg id="kvf-pipe-no" class="kvf-pipeline" viewBox="0 0 520 300" role="img" aria-label="No-cache token embeddings, QKV projection, attention and output; full prefix recomputed"></svg>
+<div class="kvf-work"><span>Token-forwards / this step</span><strong id="kvf-no-work">3</strong></div>
+<div class="kvf-work total"><span>Cumulative work*</span><strong id="kvf-no-total">3 units</strong></div>
+</div>
+<div class="kvf-card cache">
+<span class="kvf-card-label">B / WITH KV CACHE</span><h4>One token + past K/V</h4>
+<div class="kvf-input-caption">Tokens entering GPU Decoder</div><div class="kvf-token-row" id="kvf-yes-tokens"></div>
+<svg id="kvf-pipe-yes" class="kvf-pipeline" viewBox="0 0 520 300" role="img" aria-label="Cached token follows Embedding, QKV, Attention and Output while reading and writing GPU HBM"></svg>
+<div class="kvf-work"><span>Token-forwards / this step</span><strong id="kvf-yes-work">3</strong></div>
+<div class="kvf-work total"><span>Cumulative work*</span><strong id="kvf-yes-total">3 units</strong></div>
+</div>
+</div>
+<div class="kvf-foot">
+<p class="kvf-note">Each arrow shows a <strong>schematic</strong> tensor path, not a kernel trace. Prefill handles the prompt together; subsequent cached decoding processes one new token. Every layer stores its own K/V.</p>
+<div class="kvf-measured">Measured on T4: 1.78× faster for 64 predictions <a href="gpu_benchmark.json">↗</a></div>
+</div>
 </section>
 <p>The lecture compares per-step compute for width <em>D</em> and context length <em>N</em>:</p>
 <table>
