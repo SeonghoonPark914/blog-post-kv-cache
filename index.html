@@ -32,13 +32,13 @@ article h2{font-size:25px}article p{line-height:1.7}
 <section id="kvc-circuit" class="kvf-shell" aria-labelledby="kvc-title">
 <div class="kvf-header">
 <div><span class="kvf-eyebrow">FIG 01 / GPU TOKEN DATAFLOW</span>
-<h3 id="kvc-title">Follow a token through the GPU</h3>
-<p class="kvf-sub">Watch “on” enter the decoder, generate Q/K/V, attend to the past, and predict “the”.</p></div>
+<h3 id="kvc-title">Who finishes decoding first?</h3>
+<p class="kvf-sub">Follow “on → the” and “the → mat”: without cache, K/V is rebuilt token by token; with cache, earlier K/V is reused and logits finish sooner.</p></div>
 <div class="kvf-actions">
 <button id="kvf-toggle" type="button" aria-pressed="false">Pause</button>
 <button id="kvf-restart" type="button">Replay</button>
 <button id="kvf-next" type="button">Next step</button></div></div>
-<div class="kvf-stage"><span id="kvf-stage">Prompt prefill</span><span id="kvf-count">1 / 11</span></div>
+<div class="kvf-stage"><span id="kvf-stage">Decode on → the</span><span id="kvf-count">1 / 15</span></div>
 <div class="kvf-grid">
 <div class="kvf-card">
 <span class="kvf-card-label">A / WITHOUT CACHE</span><h4>Full-prefix recomputation</h4>
@@ -56,7 +56,7 @@ article h2{font-size:25px}article p{line-height:1.7}
 </div>
 </div>
 <div class="kvf-foot">
-<p class="kvf-note">Each arrow shows a <strong>schematic</strong> tensor path, not a kernel trace. Prefill handles the prompt together; subsequent cached decoding processes one new token. Every layer stores its own K/V.</p>
+<p class="kvf-note">Illustrative timing, not a CUDA kernel trace: sequential K/V rebuilds visualize repeated work; real GPU kernels can run in parallel. Cached decoding processes one new token and reuses past K/V at each layer.</p>
 <div class="kvf-measured">Measured on T4: 1.78× faster for 64 predictions <a href="gpu_benchmark.json">↗</a></div>
 </div>
 </section>
