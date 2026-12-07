@@ -2,7 +2,7 @@
 
 *How remembering past tokens speeds decoding—and what that memory costs.*
 
-Ever deleted **cache files** to free laptop storage? A cache saves work, but occupies space. Sam Altman observed that “the cost of AI will converge to the cost of energy.” In *Principles of Deep Learning*, we studied **KV Cache**: an LLM stores past attention keys and values in GPU memory to avoid recomputation, while GQA can shrink that storage. **Is this a free shortcut—or a trade of computation for memory?**
+As language models grow, lightweight and efficient inference matters more than ever. Sam Altman observed that “the cost of AI will converge to the cost of energy.” In *Principles of Deep Learning*, we learned that **KV Cache** saves repeated computation by storing past keys and values in GPU memory, while GQA shrinks that footprint. **If shrinking the KV cache saves memory, does it also accelerate inference—or enable more concurrent requests?**
 
 Source: [OpenAI, *Electrons Are Destiny* (2025)](https://cdn.openai.com/global-affairs/openai-us-infrastructure-blueprint-sep-2025.pdf), quoting Sam Altman.
 
