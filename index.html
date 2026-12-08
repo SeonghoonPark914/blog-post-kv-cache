@@ -25,9 +25,11 @@ article h2{font-size:25px}article p{line-height:1.7}
 <div class="math math-display"><math display="block" aria-label="y sub t equals softmax of q sub t times K up to t transpose divided by square root of d sub k, multiplied by V up to t"><msub><mi>y</mi><mi>t</mi></msub><mo>=</mo><mrow><mi mathvariant="normal">softmax</mi><mo>(</mo><mfrac><mrow><msub><mi>q</mi><mi>t</mi></msub><msup><msub><mi>K</mi><mrow><mo>≤</mo><mi>t</mi></mrow></msub><mo>⊤</mo></msup></mrow><msqrt><msub><mi>d</mi><mi>k</mi></msub></msqrt></mfrac><mo>)</mo></mrow><msub><mi>V</mi><mrow><mo>≤</mo><mi>t</mi></mrow></msub></math></div>
 <p>Causal masking prevents past positions from seeing the future. Their K/V vectors therefore remain valid when a token is appended. A naïve decoder nevertheless reruns the entire prefix.</p>
 <p>Generating “The cat sat on” repeats earlier work. Could we reuse it?</p>
+<p>Autoregressive decoding repeatedly extends the same prefix. Without retained attention inputs, a straightforward decoder processes that growing sequence again whenever it predicts another token. But causal masking means an earlier position never depended on tokens that arrived later. Its keys and values remain valid when the latest position asks a new attention question. This is why caching them can be exact for the same model and sequence, rather than an approximation that sacrifices attention accuracy.</p>
 <h2 id="section-2">2. Cache the keys and values, not the whole past</h2>
 <p><strong>KV Cache</strong> retains K/V vectors <strong>at every layer</strong>. After prompt <em>prefill</em>, each decode step processes only the next input token, appends its K/V, and attends to stored K/V.</p>
 <p>Recomputation disappears; attention over past tokens remains.</p>
+<p>The two phases make this clearer. During <strong>prefill</strong>, the model processes the prompt and builds K/V at every attention layer. During <strong>decode</strong>, the new token receives fresh Q, K, and V projections. Its query still attends to earlier positions, but their K/V come from GPU high-bandwidth memory (HBM), not from running the previous tokens through the model again. The current token's new K/V is appended for later steps. What persists is the attention history, <strong>not</strong> the attention matrices or a complete copy of every intermediate activation.</p>
 <p><strong>Figure 1:</strong> Track the active token, Q/K/V tensors, HBM reads and writes, and next-token prediction.</p>
 <section id="kvc-circuit" class="kvf-shell" aria-labelledby="kvc-title">
 <div class="kvf-header">
@@ -84,7 +86,9 @@ article h2{font-size:25px}article p{line-height:1.7}
 <p>Stored results occupy memory. Approximately:</p>
 <div class="math math-display"><math display="block" aria-label="M sub K V equals two times batch size, layers, tokens, K V heads, head dimension, and bytes per value"><msub><mi>M</mi><mrow><mi>K</mi><mi>V</mi></mrow></msub><mo>=</mo><mn>2</mn><mi>B</mi><mi>L</mi><mi>N</mi><msub><mi>H</mi><mrow><mi>K</mi><mi>V</mi></mrow></msub><msub><mi>d</mi><mi>h</mi></msub><mi>s</mi><mspace width="1em"/><mtext>bytes</mtext></math></div>
 <p>Here B is batch size, L layers, N stored positions, H<sub>KV</sub> KV heads, d<sub>h</sub> head width, and s bytes/value; 2 counts K and V.</p>
+<p>Each factor has an operational meaning. If the sequence length or the number of simultaneous contexts doubles, the total retained K/V approximately doubles when the model architecture is fixed. Model weights can be shared across requests, but individual conversations cannot share their distinct token histories. Consequently, a cache that looks small for a single short response can become expensive when many conversations remain active at once.</p>
 <p>Figure 2 sketches <strong>memory residency</strong>, not bandwidth.</p>
+<p>For perspective, our four-layer FP16 toy model with four KV heads of dimension 64 stores <strong>4 KiB for each cached token</strong>. Its 128-token prompt already occupies 0.5 MiB before generation continues. There are also two different hardware costs: <strong>capacity</strong> is the space needed to retain those vectors, while <strong>bandwidth</strong> is the rate at which later queries can read them. Figure 2 visualizes storage over time using abstract slot-steps, not actual HBM traffic or GPU timing.</p>
 <section aria-labelledby="kvs-rent-title" class="kvs-wide" id="kvs-rent">
 <div class="kvs-shell">
 <span class="kvs-eyebrow">Figure 2 · Thought experiment</span>
@@ -119,8 +123,10 @@ article h2{font-size:25px}article p{line-height:1.7}
 <h2 id="section-4">4. Can we remember less?</h2>
 <p><strong>Why does shrinking matter?</strong> The lecture's final slide gives a real example: LLaMA 2 70B has 80 layers, 64 query heads, but only 8 KV heads. At 4,096 tokens, sharing reduces its FP16 KV cache from roughly <strong>10.7 GB to 1.3 GB</strong>—an eightfold saving. Without sharing, a batch of 16 contexts would need more cache memory than the model's 140 GB of weights.</p>
 <p><strong>GQA</strong> shares K/V across query heads; <strong>MQA</strong> uses one KV head. Quantization reduces bytes per value. Our experiment tests head sharing, not quantization.</p>
+<p>Head sharing keeps the number of queries high while reducing the stored KV heads. In the lecture's LLaMA 2 example, 64 query heads share eight KV heads, requiring roughly one-eighth as many KV entries as a comparable full-head design. But changing the attention architecture can affect model quality; it is not lossless compression of unchanged weights. Quantization instead reduces bytes per entry, with separate numerical and implementation trade-offs.</p>
 <h2 id="section-5">5. Shrinking the cache across requests</h2>
 <p>Change batch size and KV heads below, then compare real GPU measurements.</p>
+<p>The lecture explains why GQA reduces cache size, but not whether that makes inference proportionally faster. <strong>That became our question.</strong> In the explorer, increasing batch size raises theoretical K/V storage and decreasing KV heads lowers it. The explorer tests this storage relationship, <strong>not</strong> GPU execution or serving throughput. The second question requires measurement.</p>
 <section aria-labelledby="play-title" class="interactive-block" id="playground">
 <div class="lab-header"><span class="lab-dot"></span><span>MEMORY LAB / CONFIGURATOR</span><span class="lab-tag">head sharing + cache size</span></div>
 <h3 id="play-title">How much KV memory do active requests need?</h3>
@@ -174,6 +180,7 @@ article h2{font-size:25px}article p{line-height:1.7}
 <p class="lab-caveat">Tesla T4 · 4/2/1 KV heads × B=1/4/16; different architectures and weights.</p>
 </section>
 
+<p>For an empirical comparison, we ran a <strong>Tesla T4</strong> toy Transformer with four layers, width 256, and four query heads. We varied KV heads between <strong>4 (MHA), 2 (GQA), and 1 (MQA)</strong> and batched contexts between 1, 4, and 16. Each condition used FP16, a 128-token prompt, and 16 fixed predictions; the reported rate derives from the median of five synchronized runs after warm-up. Because tokens were forced, this test isolates inference mechanics rather than text generation quality.</p>
 <div class="gpu-results" id="gqa-results">
 <h3>Measured on T4 · MHA / GQA / MQA</h3>
 <p>FP16 toy models: 4 query heads, 128-token prompts, 16 predictions, B=1, 4, 16.</p>
@@ -185,6 +192,7 @@ article h2{font-size:25px}article p{line-height:1.7}
 <p class="lab-caveat" id="gqa-details"></p>
 </div>
 <p><strong>Our question: does shrinking K/V accelerate inference?</strong> At B=16, MHA / GQA / MQA retained <strong>8.94 / 4.47 / 2.23 MiB</strong>, but delivered <strong>5,729 / 5,457 / 5,878 predictions/s</strong>. Memory fell 2–4×; speed did not improve proportionally or consistently. Different model weights and unoptimized head repetition limit the comparison.</p>
+<p>This result is narrower than a general claim about GQA performance. Each head configuration changes the model architecture and randomly initialized projections, while the toy implementation repeats K/V heads instead of using an optimized serving kernel. The aggregate prediction rate includes prefill, not just decoding. Smaller K/V tensors did <strong>not</strong> translate into proportionally faster runs, but these measurements cannot establish equal model quality, production throughput, or which configuration is universally fastest.</p>
 <p class="lab-caveat"><strong>Lecture context:</strong> LLaMA 2 70B needs ~10.7 GB (MHA) versus ~1.3 GB (GQA) at 4,096 tokens. For 16 requests, ~172 GB versus ~21 GB (calculated). <a href="gpu_benchmark.json">Earlier GPU no-cache comparison</a> established the single-response speed benefit.</p>
 <h2 id="section-6">6. Where does the benefit go?</h2>
 <p><strong>KV Cache saves computation; head sharing saves memory—not necessarily time.</strong> We went beyond the lecture's storage formula by measuring both K/V bytes and GPU prediction rate. With fewer heads, the cache shrank predictably, yet our toy models were not consistently faster. Smaller tensors alone do not guarantee lower latency.</p>
