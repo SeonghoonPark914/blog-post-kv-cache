@@ -63,31 +63,30 @@
       const doneRight=rightPhase==='done';
       const leftPhase=state.kind==='start'?'input':state.kind==='rebuild'?'qkv':state.kind;
       const accent=cached?'#e4f5ee':'#f9e7e7';
-      txt(svg,18,22,cached?'WITH CACHE · REUSE PAST K/V':'NO CACHE · REBUILD ENTIRE PREFIX','kvf-svg-heading');
       const blocks=[
-        {x:18,w:103,title:'Embedding',sub:cached?e.token:'full prefix'},
-        {x:147,w:103,title:'Q / K / V',sub:cached?'new token':'each token'},
-        {x:277,w:109,title:'Attention',sub:'query + keys'},
-        {x:412,w:91,title:'Logits',sub:'→ '+e.next}
+        {x:18,w:103,title:'Embedding',sub:''},
+        {x:147,w:103,title:'Q / K / V',sub:''},
+        {x:277,w:109,title:'Attention',sub:''},
+        {x:412,w:91,title:'Logits',sub:''}
       ];
       const active=cached?rightPhase:leftPhase;
       const activeIndex=active==='input'?0:active==='qkv'?1:active==='read'||active==='attention'?2:active==='output'||active==='done'?3:-1;
       blocks.forEach((b,i)=>{
         add(svg,'rect',{x:b.x,y:46,width:b.w,height:58,rx:10,fill:i===activeIndex?accent:'#f1f6f8',stroke:i===activeIndex?(cached?'#87cdb9':'#e1aead'):'#d5e0e7'});
         txt(svg,b.x+b.w/2,69,b.title,'kvf-svg-title','middle');
-        txt(svg,b.x+b.w/2,87,b.sub,'kvf-svg-small','middle');
+        if(b.sub)txt(svg,b.x+b.w/2,87,b.sub,'kvf-svg-small','middle');
       });
       arrow(svg,id,'M121 75 H147','normal',activeIndex>=1);
       arrow(svg,id,'M250 75 H277','normal',activeIndex>=2);
       arrow(svg,id,'M386 75 H412','normal',activeIndex>=3);
       const output=cached?doneRight:state.kind==='output';
-      txt(svg,502,126,output?'OUTPUT READY: '+e.next:'OUTPUT: pending','kvf-svg-small','end');
+      txt(svg,502,126,output?'Output: '+e.next:'','kvf-svg-small','end');
       if(cached && doneRight){
         add(svg,'rect',{x:316,y:114,width:187,height:22,rx:7,fill:'#e2f4eb',stroke:'#a4d4c0'});
-        txt(svg,408,128,state.kind==='output'?'DONE · BOTH READY':'DONE · WAITING FOR LEFT','kvf-svg-small','middle');
+        txt(svg,408,128,state.kind==='output'?'DONE':'DONE · WAITING','kvf-svg-small','middle');
       }
       add(svg,'rect',{x:18,y:146,width:485,height:136,rx:10,fill:cached?'#f5fbfb':'#fbf8f8',stroke:cached?'#bddcd7':'#e3d8d8'});
-      txt(svg,32,166,cached?'GPU HBM · PERSISTENT K/V':'TEMPORARY K/V · RECOMPUTED THIS PASS','kvf-svg-heading');
+      txt(svg,32,166,cached?'HBM · KV CACHE':'K/V · RECOMPUTED','kvf-svg-heading');
       const cellW=n===5?86:100,gap=8;
       let built=state.kind==='rebuild'?state.i+1:state.kind==='start'?0:n;
       if(cached)built=n;
@@ -105,19 +104,17 @@
         const isRead=rightPhase==='read'||rightPhase==='attention';
         arrow(svg,id,'M198 104 V140 H'+(30+(n-1)*(cellW+gap)+cellW/2)+' V179','write',isWrite);
         arrow(svg,id,'M'+(30+cellW/2)+' 179 V137 H331 V104','read',isRead);
-        txt(svg,32,233,'READ: '+e.past.length+' earlier K/V entries → Attention','kvf-svg-small');
-        txt(svg,32,253,'WRITE: K/V('+e.token+') · query attends to past + current','kvf-svg-small');
-        txt(svg,32,273,doneRight?'Prediction '+e.next+' ready; GPU path now waits.':
-            rightPhase==='qkv'?'Project Q/K/V('+e.token+') once.':
-            rightPhase==='read'?'Load past K/V from GPU HBM.':
-            rightPhase==='attention'?'Compute attention and append current K/V.':'New token entering decoder.','kvf-svg-note');
+        txt(svg,32,235,'READ: '+e.past.length+' K/V · WRITE: '+e.token,'kvf-svg-small');
+        txt(svg,32,261,doneRight?'Logits ready · waiting':
+            rightPhase==='qkv'?'Compute new K/V':
+            rightPhase==='read'?'Read past K/V':
+            rightPhase==='attention'?'Attention + write K/V':'Input: '+e.token,'kvf-svg-note');
       }else{
-        txt(svg,32,234,state.kind==='rebuild'?
-           'REBUILD '+(state.i+1)+'/'+n+': computing K/V('+e.prefix[state.i]+')':
-           state.kind==='attention'?'ALL K/V READY → Attention(Q('+e.token+'))':
-           state.kind==='output'?'Attention complete → logits predict '+e.next:
-           'Prefix queued: '+e.prefix.join(' · '),'kvf-svg-note');
-        txt(svg,32,257,'Recomputed K/V is not retained for the next decoding step.','kvf-svg-small');
+        txt(svg,32,242,state.kind==='rebuild'?
+           'Rebuild '+(state.i+1)+'/'+n+': '+e.prefix[state.i]:
+           state.kind==='attention'?'Attention':
+           state.kind==='output'?'Logits: '+e.next:
+           'Input: '+e.token,'kvf-svg-note');
       }
     }
     function render(){
