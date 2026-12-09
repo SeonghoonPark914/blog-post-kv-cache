@@ -2,9 +2,9 @@
 
 *How remembering past tokens speeds decoding—and what that memory costs.*
 
-As language models grow, lightweight and efficient inference matters more than ever. Sam Altman observed that “the cost of AI will converge to the cost of energy.” In *Principles of Deep Learning*, we learned that **KV Cache** saves repeated computation by storing past keys and values in GPU memory, while GQA shrinks that footprint. **If shrinking the KV cache saves memory, does it also accelerate inference—or enable more concurrent requests?**
+As language models grow, making inference memory-efficient becomes increasingly important. The vLLM developers observed that “the performance of LLM serving is bottlenecked by memory.” In *Principles of Deep Learning*, we learned that **KV Cache** avoids repeated computation by retaining past keys and values in GPU memory, while **GQA** shrinks that footprint. **If a smaller KV cache saves memory, does it also make inference faster—or allow more simultaneous requests?**
 
-Source: [OpenAI, *Electrons Are Destiny* (2025)](https://cdn.openai.com/global-affairs/openai-us-infrastructure-blueprint-sep-2025.pdf), quoting Sam Altman.
+Source: [Kwon et al., *vLLM: Easy, Fast, and Cheap LLM Serving with PagedAttention* (2023)](https://vllm.ai/blog/2023-06-20-vllm).
 
 ## 1. Why does the past get recomputed?
 
@@ -94,4 +94,4 @@ This result is narrower than a general claim about GQA performance. Each head co
 3. Noam Shazeer (2019). [Fast Transformer Decoding: One Write-Head is All You Need](https://arxiv.org/abs/1911.02150).
 4. Zirui Liu et al. (2024). [KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache](https://proceedings.mlr.press/v235/liu24bz.html). ICML.
 5. Woosuk Kwon et al. (2023). [Efficient Memory Management for Large Language Model Serving with PagedAttention](https://doi.org/10.1145/3600006.3613165). SOSP 2023.
-6. OpenAI (2025). [Electrons Are Destiny](https://cdn.openai.com/global-affairs/openai-us-infrastructure-blueprint-sep-2025.pdf), quoting Sam Altman: “The cost of AI will converge to the cost of energy.”
+6. Woosuk Kwon et al. (2023). [vLLM: Easy, Fast, and Cheap LLM Serving with PagedAttention](https://vllm.ai/blog/2023-06-20-vllm). vLLM Blog, June 20.
