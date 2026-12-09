@@ -248,8 +248,6 @@ article h2{font-size:25px}article p{line-height:1.7}
         shapes += `<path d="M94 ${y + (name === '⋮' ? 29 : 33)} V ${start + offset + stepGap*(i+1)}" stroke="#94b4c9" stroke-width="1.5"/>`;
       }
     });
-    shapes += t(94, Math.max(308, start + offset + totalHeight + 54),
-      `K/V at all ${L} layers`, 'cfg-note');
     return shapes;
   }
   function drawHeadSharing(H) {
@@ -271,8 +269,7 @@ article h2{font-size:25px}article p{line-height:1.7}
       shapes += t(kvXs[j], 209, `KV${j + 1}`, 'cfg-micro');
     }
     const mode = H === 4 ? 'MHA' : H === 2 ? 'GQA' : 'MQA';
-    shapes += t(293, 251, `${mode} · ${QUERY_HEADS} Q → ${H} KV`, 'cfg-title');
-    shapes += t(293, 276, `${groupSize} Q head${groupSize > 1?'s':''} per KV head`, 'cfg-micro');
+    shapes += t(293, 251, mode, 'cfg-title');
     return shapes;
   }
   function drawPrecision(bits) {
@@ -282,8 +279,6 @@ article h2{font-size:25px}article p{line-height:1.7}
       shapes += iconRect(482, 95, 36, 69, 'cfg-prec-fp', 6);
       shapes += t(450, 135, '16b', 'cfg-label');
       shapes += t(500, 135, '16b', 'cfg-label');
-      shapes += t(475, 186, 'K and V in FP16', 'cfg-micro');
-      shapes += t(475, 207, '2 bytes / value', 'cfg-micro');
     } else {
       shapes += iconRect(429, 104, 26, 50, 'cfg-prec-int', 6);
       shapes += iconRect(464, 104, 26, 50, 'cfg-prec-int', 6);
@@ -291,14 +286,11 @@ article h2{font-size:25px}article p{line-height:1.7}
       shapes += t(442, 133, '8b', 'cfg-micro');
       shapes += t(477, 133, '8b', 'cfg-micro');
       shapes += t(513, 131, 'S', 'cfg-micro');
-      shapes += t(475, 186, 'INT8 K/V + scale', 'cfg-micro');
-      shapes += t(475, 207, '1 byte + FP32 scales', 'cfg-micro');
     }
-    shapes += t(475, 251, bits === 16 ? 'no quantization' : 'quantize → store', 'cfg-note');
     return shapes;
   }
   function drawCacheTimeline(T, L, H) {
-    let shapes = t(293, 327, `Cache: ${T} tokens × ${L} layers × ${H} KV heads`, 'cfg-note');
+    let shapes = t(293, 327, `${T} tokens`, 'cfg-note');
     const slotCount = 7;
     for (let i = 0; i < slotCount; i++) {
       const x = 214 + 26 * i;
@@ -320,16 +312,7 @@ article h2{font-size:25px}article p{line-height:1.7}
       (bits === 8 ? 2*B*L*T*H*4 : 0);
     const baselineBytes = 2*B*L*T*QUERY_HEADS*HEAD_DIM*2;
     const ratio = selectedBytes/baselineBytes;
-    const caption = H === 4
-      ? 'MHA: every query head has its own KV head.'
-      : H === 2
-        ? 'GQA: two query heads share each KV head.'
-        : 'MQA: all four query heads share one KV head.';
-    const precisionCaption = bits === 16
-      ? 'FP16 stores each K/V number in 16 bits.'
-      : 'INT8 uses smaller K/V tensors plus FP32 scales; values may have quantization error.';
-
-    $('context-value').textContent = `${T} tokens`;
+    $('context-value').textContent = `${T}`;
     const cacheKiB = selectedBytes/1024;
     const large = cacheKiB >= 1024;
     $('cache-kib').textContent = (large ? cacheKiB/1024 : cacheKiB).toFixed(large ? 2 : 1);
@@ -339,19 +322,15 @@ article h2{font-size:25px}article p{line-height:1.7}
     $('selected-bar').style.width = `${(100*ratio).toFixed(2)}%`;
     $('saving-label').textContent = `${((1-ratio)*100).toFixed(1)}%`;
     $('viz-title').textContent = `${L} layers · ${mode} · ${bits === 16 ? 'FP16' : 'INT8'}`;
-    $('badge-layers').textContent = `${L} layers`;
-    $('badge-heads').textContent = `${H} KV head${H > 1 ? 's' : ''}`;
-    $('badge-precision').textContent = bits === 16 ? 'FP16' : 'INT8';
-    $('viz-caption').textContent = `${caption} ${precisionCaption} Total cache scales with ${B} active context${B===1?'':'s'}.`;
 
     canvas.innerHTML = `
       <rect x="1" y="1" width="558" height="378" rx="15" fill="#fff" stroke="#dce6ee"/>
       <rect x="21" y="52" width="148" height="257" rx="13" fill="#f7fbff" stroke="#e2eaf1"/>
       <rect x="191" y="52" width="205" height="257" rx="13" fill="#f9fbfe" stroke="#e2eaf1"/>
       <rect x="412" y="52" width="133" height="257" rx="13" fill="#f9fbfe" stroke="#e2eaf1"/>
-      ${t(95, 29, 'Transformer stack', 'cfg-title')}
-      ${t(293, 29, 'Head sharing', 'cfg-title')}
-      ${t(477, 29, 'KV precision', 'cfg-title')}
+      ${t(95, 29, 'Layers', 'cfg-title')}
+      ${t(293, 29, 'Sharing', 'cfg-title')}
+      ${t(477, 29, 'Precision', 'cfg-title')}
       ${drawLayers(L)}
       ${drawHeadSharing(H)}
       ${drawPrecision(bits)}
@@ -393,7 +372,7 @@ article h2{font-size:25px}article p{line-height:1.7}
    root.append(svg('line',{x1:lx,y1:43,x2:lx+17,y2:43,stroke:color,'stroke-width':3}));
    root.append(svg('text',{x:lx+20,y:46,'font-size':10,fill:'#536e7b'},name));
   });
-  root.append(svg('text',{x:240,y:261,'text-anchor':'middle','font-size':11,fill:'#5b7284'},'Active toy contexts (B)'));
+  root.append(svg('text',{x:240,y:261,'text-anchor':'middle','font-size':11,fill:'#5b7284'},'Batch (B)'));
   root.append(svg('text',{x:65,y:44,'font-size':10,fill:'#597487'},unit));
  }
  try{
@@ -401,10 +380,10 @@ article h2{font-size:25px}article p{line-height:1.7}
   const d=await response.json();
   if(d.status!=='measured'||d.source!=='colab_cuda_gqa_toy'||!Array.isArray(d.measurements)||d.measurements.length!==9)throw Error('Invalid data');
   for(const [name] of configs)for(const b of [1,4,16])if(d.measurements.filter(x=>x.architecture===name&&x.batch_size===b).length!==1)throw Error('Missing row');
-  draw('gqa-memory','Retained KV memory',d.measurements,'persistent_kv_mib','MiB');
-  draw('gqa-speed','Aggregate prediction rate',d.measurements,'aggregate_predictions_per_s','tokens/s');
-  charts.hidden=false;status.textContent='Measured on '+d.device+' · FP16 · 9 configurations';
-  detail.textContent='4 layers, width 256, 128 prompt + 16 generated predictions, 5-run medians. Different architecture weights; naive head repetition. Neither model quality nor production serving performance was tested.';
+  draw('gqa-memory','KV memory',d.measurements,'persistent_kv_mib','MiB');
+  draw('gqa-speed','Rate',d.measurements,'aggregate_predictions_per_s','tokens/s');
+  charts.hidden=false;status.textContent=d.device+' · FP16';
+  if(detail)detail.textContent='';
  }catch(e){charts.hidden=true;status.textContent='GPU charts unavailable. See the published measurement JSON.';}
 })();
 </script><script src="kv_animation.js"></script></body></html>
