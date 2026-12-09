@@ -17,7 +17,7 @@ article h2{font-size:25px}article p{line-height:1.7}
 .kvs-shell{border-radius:14px;box-shadow:0 8px 22px rgba(20,45,64,.045)}
 .gpu-charts svg{border:1px solid #e4ebef;border-radius:8px;background:#f9fcfd}
 @media(max-width:720px){.interactive-block{padding:17px}}
-</style></head><body><nav><a class="brand" href="#top">KV CACHE PARADOX</a><div class="nav-links"><a href="#section-1">The idea</a><a href="#playground">Interactive lab</a><a href="#references">References</a></div></nav><hero id="top"><div class="hero-inner"><p class="eyebrow">Principles of Deep Learning · An interactive explainer</p><h1>The KV Cache Paradox:<br/>Trading Memory for Speed</h1><p class="subtitle">How remembering past tokens speeds decoding—and what that memory costs.</p><div class="hero-meta"><span class="pill">Transformer decoding</span><span class="pill">KV Cache</span><span class="pill">GQA + INT8</span><span class="pill">Measured on Tesla T4</span></div></div></hero><article><h1>The KV Cache Paradox: Trading Memory for Speed</h1>
+</style><style id="figure-text-cleanup">#kvc-circuit .kvf-card{padding-top:12px}#kvc-circuit .kvf-token-row{margin-top:9px}#kvs-rent .kvs-foot{font-size:11px}#playground .lab-header{font-size:11px}#playground .lab-results{padding:17px}#playground .lab-visual{padding:12px}#gqa-results h3{font-size:17px}</style></head><body><nav><a class="brand" href="#top">KV CACHE PARADOX</a><div class="nav-links"><a href="#section-1">The idea</a><a href="#playground">Interactive lab</a><a href="#references">References</a></div></nav><hero id="top"><div class="hero-inner"><p class="eyebrow">Principles of Deep Learning · An interactive explainer</p><h1>The KV Cache Paradox:<br/>Trading Memory for Speed</h1><p class="subtitle">How remembering past tokens speeds decoding—and what that memory costs.</p><div class="hero-meta"><span class="pill">Transformer decoding</span><span class="pill">KV Cache</span><span class="pill">GQA + INT8</span><span class="pill">Measured on Tesla T4</span></div></div></hero><article><h1>The KV Cache Paradox: Trading Memory for Speed</h1>
 <p><em>How remembering past tokens speeds decoding—and what that memory costs.</em></p>
 <p class="blog-intro">As language models grow, lightweight and efficient inference matters more than ever. Sam Altman observed that “the cost of AI will converge to the cost of energy.” In <em>Principles of Deep Learning</em>, we learned that <strong>KV Cache</strong> saves repeated computation by storing past keys and values in GPU memory, while GQA shrinks that footprint. <strong>If shrinking the KV cache saves memory, does it also accelerate inference—or enable more concurrent requests?</strong></p><p class="quote-source">Source: <a href="https://cdn.openai.com/global-affairs/openai-us-infrastructure-blueprint-sep-2025.pdf">OpenAI, <em>Electrons Are Destiny</em> (2025)</a>, quoting Sam Altman.</p>
 <h2 id="section-1">1. Why does the past get recomputed?</h2>
@@ -28,14 +28,14 @@ article h2{font-size:25px}article p{line-height:1.7}
 <p>Autoregressive decoding repeatedly extends the same prefix. Without retained attention inputs, a straightforward decoder processes that growing sequence again whenever it predicts another token. But causal masking means an earlier position never depended on tokens that arrived later. Its keys and values remain valid when the latest position asks a new attention question. This is why caching them can be exact for the same model and sequence, rather than an approximation that sacrifices attention accuracy.</p>
 <h2 id="section-2">2. Cache the keys and values, not the whole past</h2>
 <p><strong>KV Cache</strong> retains K/V vectors <strong>at every layer</strong>. After prompt <em>prefill</em>, each decode step processes only the next input token, appends its K/V, and attends to stored K/V.</p>
-<p>Recomputation disappears; attention over past tokens remains.</p>
+<p>Repeated prefix computation disappears; attention over past tokens remains.</p>
 <p>The two phases make this clearer. During <strong>prefill</strong>, the model processes the prompt and builds K/V at every attention layer. During <strong>decode</strong>, the new token receives fresh Q, K, and V projections. Its query still attends to earlier positions, but their K/V come from GPU high-bandwidth memory (HBM), not from running the previous tokens through the model again. The current token's new K/V is appended for later steps. What persists is the attention history, <strong>not</strong> the attention matrices or a complete copy of every intermediate activation.</p>
 <p><strong>Figure 1:</strong> Track the active token, Q/K/V tensors, HBM reads and writes, and next-token prediction.</p>
 <section id="kvc-circuit" class="kvf-shell" aria-labelledby="kvc-title">
 <div class="kvf-header">
-<div><span class="kvf-eyebrow">FIG 01 / GPU TOKEN DATAFLOW</span>
-<h3 id="kvc-title">Who finishes decoding first?</h3>
-<p class="kvf-sub">Follow “on → the” and “the → mat”: without cache, K/V is rebuilt token by token; with cache, earlier K/V is reused and logits finish sooner.</p></div>
+<div><span class="kvf-eyebrow">FIG 01 / DATAFLOW</span>
+<h3 id="kvc-title">Recompute vs reuse</h3>
+</div>
 <div class="kvf-actions">
 <button id="kvf-toggle" type="button" aria-pressed="false">Pause</button>
 <button id="kvf-restart" type="button">Replay</button>
@@ -43,23 +43,23 @@ article h2{font-size:25px}article p{line-height:1.7}
 <div class="kvf-stage"><span id="kvf-stage">Decode on → the</span><span id="kvf-count">1 / 15</span></div>
 <div class="kvf-grid">
 <div class="kvf-card">
-<span class="kvf-card-label">A / WITHOUT CACHE</span><h4>Full-prefix recomputation</h4>
-<div class="kvf-input-caption">Tokens entering GPU Decoder</div><div class="kvf-token-row" id="kvf-no-tokens"></div>
+<span class="kvf-card-label">A / NO CACHE</span>
+<div class="kvf-token-row" id="kvf-no-tokens"></div>
 <svg id="kvf-pipe-no" class="kvf-pipeline" viewBox="0 0 520 300" role="img" aria-label="No-cache token embeddings, QKV projection, attention and output; full prefix recomputed"></svg>
-<div class="kvf-work"><span>Token-forwards / this step</span><strong id="kvf-no-work">3</strong></div>
-<div class="kvf-work total"><span>Cumulative work*</span><strong id="kvf-no-total">3 units</strong></div>
+<div class="kvf-work"><span>Work / step</span><strong id="kvf-no-work">3</strong></div>
+<div class="kvf-work total"><span>Total work</span><strong id="kvf-no-total">3 units</strong></div>
 </div>
 <div class="kvf-card cache">
-<span class="kvf-card-label">B / WITH KV CACHE</span><h4>One token + past K/V</h4>
-<div class="kvf-input-caption">Tokens entering GPU Decoder</div><div class="kvf-token-row" id="kvf-yes-tokens"></div>
+<span class="kvf-card-label">B / KV CACHE</span>
+<div class="kvf-token-row" id="kvf-yes-tokens"></div>
 <svg id="kvf-pipe-yes" class="kvf-pipeline" viewBox="0 0 520 300" role="img" aria-label="Cached token follows Embedding, QKV, Attention and Output while reading and writing GPU HBM"></svg>
-<div class="kvf-work"><span>Token-forwards / this step</span><strong id="kvf-yes-work">3</strong></div>
-<div class="kvf-work total"><span>Cumulative work*</span><strong id="kvf-yes-total">3 units</strong></div>
+<div class="kvf-work"><span>Work / step</span><strong id="kvf-yes-work">3</strong></div>
+<div class="kvf-work total"><span>Total work</span><strong id="kvf-yes-total">3 units</strong></div>
 </div>
 </div>
 <div class="kvf-foot">
-<p class="kvf-note">Illustrative timing, not a CUDA kernel trace: sequential K/V rebuilds visualize repeated work; real GPU kernels can run in parallel. Cached decoding processes one new token and reuses past K/V at each layer.</p>
-<div class="kvf-measured">Measured on T4: 1.78× faster for 64 predictions <a href="gpu_benchmark.json">↗</a></div>
+<p class="kvf-note">Schematic sequence, not GPU timing.</p>
+<div class="kvf-measured"><a href="gpu_benchmark.json">T4: 1.78× faster</a></div>
 </div>
 </section>
 <p>The lecture compares per-step compute for width <em>D</em> and context length <em>N</em>:</p>
@@ -91,33 +91,33 @@ article h2{font-size:25px}article p{line-height:1.7}
 <p>For perspective, our four-layer FP16 toy model with four KV heads of dimension 64 stores <strong>4 KiB for each cached token</strong>. Its 128-token prompt already occupies 0.5 MiB before generation continues. There are also two different hardware costs: <strong>capacity</strong> is the space needed to retain those vectors, while <strong>bandwidth</strong> is the rate at which later queries can read them. Figure 2 visualizes storage over time using abstract slot-steps, not actual HBM traffic or GPU timing.</p>
 <section aria-labelledby="kvs-rent-title" class="kvs-wide" id="kvs-rent">
 <div class="kvs-shell">
-<span class="kvs-eyebrow">Figure 2 · Thought experiment</span>
-<h3 class="kvs-heading" id="kvs-rent-title">The Cost of One More Token: Compute Saved, Memory Rented</h3>
-<p class="kvs-subtitle">Increase the sequence length: recomputation saved versus K/V slots held.</p>
+<span class="kvs-eyebrow">FIG 02 / MEMORY</span>
+<h3 class="kvs-heading" id="kvs-rent-title">Saved work, retained K/V</h3>
+
 <div class="kvs-rent-slider">
-<label for="kvs-n-slider">Processed prefix length</label>
+<label for="kvs-n-slider">Prefix length</label>
 <input id="kvs-n-slider" max="16" min="1" step="1" type="range" value="4"/>
 <output for="kvs-n-slider" id="kvs-n-output">4</output>
 </div>
 <div class="kvs-insight-grid">
 <div class="kvs-insight-card">
-<h4>One more token · model-work proxy</h4>
+<h4>Token work</h4>
 <div class="kvs-bars">
 <div class="kvs-bar-row"><span>No cache</span><div class="kvs-bar-track"><div class="kvs-bar-fill" id="kvs-no-marginal-bar" style="width:25%"></div></div><strong id="kvs-no-marginal">4</strong></div>
 <div class="kvs-bar-row"><span>KV cache</span><div class="kvs-bar-track"><div class="kvs-bar-fill teal" id="kvs-yes-marginal-bar" style="width:6.25%"></div></div><strong>1</strong></div>
 </div>
-<div class="kvs-statsline"><span>Past work avoided<br/>(across all steps)</span><b id="kvs-saved-units">6 units</b></div>
-<p>Abstract token-forward units; cached attention still reads past K/V.</p>
+<div class="kvs-statsline"><span>Work avoided</span><b id="kvs-saved-units">6 units</b></div>
+
 </div>
 <div class="kvs-insight-card">
-<h4>Memory rent · retained KV slots over time</h4>
+<h4>K/V residency</h4>
 <div aria-label="KV occupancy for each processed step" class="kvs-residency" id="kvs-residency"></div>
-<div class="kvs-statsline"><span>Resident now<br/>KV slots / layer</span><b id="kvs-now-slots">4</b></div>
-<div class="kvs-statsline"><span>Total residency<br/>slot-steps / layer</span><b id="kvs-rent-total">10</b></div>
-<p>Slot-steps measure how long K/V remains stored, not bytes transferred.</p>
+<div class="kvs-statsline"><span>Live slots</span><b id="kvs-now-slots">4</b></div>
+<div class="kvs-statsline"><span>Slot-steps</span><b id="kvs-rent-total">10</b></div>
+
 </div>
 </div>
-<p class="kvs-foot"><strong>The surprising connection:</strong> Saved forwards: <math aria-label="n times n minus one, divided by two"><mfrac><mrow><mi>n</mi><mo>(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></mfrac></math>; memory residency: <math aria-label="n times n plus one, divided by two"><mfrac><mrow><mi>n</mi><mo>(</mo><mi>n</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></mfrac></math> slot-steps. These are different units. <strong>Attention still costs work.</strong></p>
+<p class="kvs-foot">Different units: work vs residency.</p>
 </div>
 </section>
 <h2 id="section-4">4. Can we remember less?</h2>
@@ -128,68 +128,64 @@ article h2{font-size:25px}article p{line-height:1.7}
 <p>Change batch size and KV heads below, then compare real GPU measurements.</p>
 <p>The lecture explains why GQA reduces cache size, but not whether that makes inference proportionally faster. <strong>That became our question.</strong> In the explorer, increasing batch size raises theoretical K/V storage and decreasing KV heads lowers it. The explorer tests this storage relationship, <strong>not</strong> GPU execution or serving throughput. The second question requires measurement.</p>
 <section aria-labelledby="play-title" class="interactive-block" id="playground">
-<div class="lab-header"><span class="lab-dot"></span><span>MEMORY LAB / CONFIGURATOR</span><span class="lab-tag">head sharing + cache size</span></div>
-<h3 id="play-title">How much KV memory do active requests need?</h3>
-<p class="lab-lede">Change context, active requests, head sharing, or precision to estimate KV storage—not serving speed.</p>
+<div class="lab-header"><span class="lab-dot"></span><span>LAB / KV SIZE</span></div>
+<h3 id="play-title">KV memory</h3>
+
 <div class="lab-cols">
 <div class="controls">
-<label for="context-slider">Sequence length <output id="context-value">256 tokens</output></label>
+<label for="context-slider">Context <output id="context-value">256</output></label>
 <input id="context-slider" max="2048" min="32" step="32" type="range" value="256"/>
-<label for="batch-select">Simultaneous contexts (B)</label>
+<label for="batch-select">Requests (B)</label>
 <select id="batch-select"><option value="1">1 request</option><option value="4">4 requests</option><option value="16">16 requests</option></select>
-<label for="layers-select">Transformer layers</label>
+<label for="layers-select">Layers</label>
 <select id="layers-select"><option value="2">2 (toy model)</option><option value="12">12</option><option value="32">32</option></select>
-<label for="kv-select">KV heads (4 query heads)</label>
+<label for="kv-select">KV heads</label>
 <select id="kv-select"><option value="4">4 — MHA</option><option selected="" value="2">2 — GQA</option><option value="1">1 — MQA</option></select>
-<label for="precision-select">Cache precision</label>
+<label for="precision-select">Precision</label>
 <select id="precision-select"><option value="16">FP16</option><option value="8">INT8 + FP32 scales</option></select>
-<div class="lab-hint">Try 1 → 16 requests, then 4 → 1 KV heads.</div>
+
 </div>
 <div class="lab-side">
 <div aria-live="polite" class="lab-visual">
 <div class="lab-visual-top">
 <div>
-<p class="meta-label">Config-aware sketch</p>
+
 <h4 id="viz-title">2-layer transformer · GQA · FP16</h4>
 </div>
-<div class="viz-badges">
-<span class="viz-badge" id="badge-layers">2 layers</span>
-<span class="viz-badge" id="badge-heads">2 KV heads</span>
-<span class="viz-badge" id="badge-precision">FP16</span>
-</div>
+
 </div>
 <svg aria-labelledby="viz-title" id="lab-config-svg" role="img" viewbox="0 0 560 380"></svg>
-<div class="viz-caption" id="viz-caption">Grouped-query attention lets multiple query heads share the same KV head.</div>
+
 </div>
 <div aria-live="polite" class="lab-results">
-<p class="meta-label">Estimated K/V across active requests</p>
+<p class="meta-label">K/V memory</p>
 <div class="memory-result"><strong id="cache-kib">—</strong><span id="cache-unit">KiB</span></div>
-<div class="meter-row"><span>Baseline · MHA FP16</span><span id="baseline-kib">—</span></div>
+<div class="meter-row"><span>MHA FP16</span><span id="baseline-kib">—</span></div>
 <div class="meter"><div class="bar baseline" style="width:100%"></div></div>
-<div class="meter-row"><span>Selected configuration</span><span id="selected-kib">—</span></div>
+<div class="meter-row"><span>Selected</span><span id="selected-kib">—</span></div>
 <div class="meter"><div class="bar selected" id="selected-bar" style="width:0%"></div></div>
-<div class="saving"><span id="saving-label">—</span> less storage vs baseline</div>
+<div class="saving"><span id="saving-label">—</span> saved</div>
 </div>
 </div>
 </div>
-<p class="lab-caveat">B is selected above; width=128, 4 query heads, head size=32. Equal context lengths; cache bytes only. INT8 includes FP32 scales.</p>
+<p class="lab-caveat">4 Q heads · equal contexts · estimated memory. INT8 includes scales.</p>
 <div class="lab-actions">
-<a class="action primary" href="https://colab.research.google.com/github/SeonghoonPark914/blog-post-kv-cache/blob/main/KV_Cache_GQA_GPU_Experiment.ipynb" target="_blank" rel="noopener noreferrer">Run MHA / GQA / MQA GPU test</a>
-<a class="action secondary" href="KV_Cache_GQA_GPU_Experiment.ipynb" download>Download notebook</a>
+<a class="action primary" href="https://colab.research.google.com/github/SeonghoonPark914/blog-post-kv-cache/blob/main/KV_Cache_GQA_GPU_Experiment.ipynb" target="_blank" rel="noopener noreferrer">Run GPU test</a>
+<a class="action secondary" href="KV_Cache_GQA_GPU_Experiment.ipynb" download>Notebook</a>
 </div>
-<p class="lab-caveat">Tesla T4 · 4/2/1 KV heads × B=1/4/16; different architectures and weights.</p>
+
 </section>
 
 <p>For an empirical comparison, we ran a <strong>Tesla T4</strong> toy Transformer with four layers, width 256, and four query heads. We varied KV heads between <strong>4 (MHA), 2 (GQA), and 1 (MQA)</strong> and batched contexts between 1, 4, and 16. Each condition used FP16, a 128-token prompt, and 16 fixed predictions; the reported rate derives from the median of five synchronized runs after warm-up. Because tokens were forced, this test isolates inference mechanics rather than text generation quality.</p>
 <div class="gpu-results" id="gqa-results">
-<h3>Measured on T4 · MHA / GQA / MQA</h3>
-<p>FP16 toy models: 4 query heads, 128-token prompts, 16 predictions, B=1, 4, 16.</p>
-<p id="gqa-status" role="status">Loading Tesla T4 results…</p>
+<h3>T4 GPU measurements</h3>
+
+<p id="gqa-status" role="status">Loading GPU results…</p>
 <div id="gqa-charts" class="gpu-charts" hidden>
-<figure><svg id="gqa-memory" viewBox="0 0 480 280" role="img" aria-label="GPU measured K/V memory by batch and head sharing"></svg><figcaption>Measured persistent K/V (MiB).</figcaption></figure>
-<figure><svg id="gqa-speed" viewBox="0 0 480 280" role="img" aria-label="GPU measured aggregate predictions per second"></svg><figcaption>Aggregate predictions/s, not production serving.</figcaption></figure>
+<figure><svg id="gqa-memory" viewBox="0 0 480 280" role="img" aria-label="GPU measured K/V memory by batch and head sharing"></svg><figcaption>K/V · MiB</figcaption></figure>
+<figure><svg id="gqa-speed" viewBox="0 0 480 280" role="img" aria-label="GPU measured aggregate predictions per second"></svg><figcaption>Predictions/s</figcaption></figure>
 </div>
-<p class="lab-caveat" id="gqa-details"></p>
+
 </div>
 <p><strong>Our question: does shrinking K/V accelerate inference?</strong> At B=16, MHA / GQA / MQA retained <strong>8.94 / 4.47 / 2.23 MiB</strong>, but delivered <strong>5,729 / 5,457 / 5,878 predictions/s</strong>. Memory fell 2–4×; speed did not improve proportionally or consistently. Different model weights and unoptimized head repetition limit the comparison.</p>
 <p>This result is narrower than a general claim about GQA performance. Each head configuration changes the model architecture and randomly initialized projections, while the toy implementation repeats K/V heads instead of using an optimized serving kernel. The aggregate prediction rate includes prefill, not just decoding. Smaller K/V tensors did <strong>not</strong> translate into proportionally faster runs, but these measurements cannot establish equal model quality, production throughput, or which configuration is universally fastest.</p>
